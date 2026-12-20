@@ -1,0 +1,85 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Crosshair, Images, Play, MapPin, ChevronsRight, Check } from 'lucide-react';
+
+import Portrait from './Portrait';
+import PhotoViewer from './PhotoViewer';
+import { GALLERY_ITEMS, VENUE } from '../data/venueData';
+
+const photos=GALLERY_ITEMS.filter(item=>item.source);
+const cards = [
+  ['Explore the arena', 'gallery', 'bg-squads.jpg'],
+  ['Choose your game', 'activities', 'bg-cover.jpg'],
+  ['Find your package', 'packages', 'grid-3.webp'],
+];
+
+export default function Hero({ bookingOpen, packages, onOpenBooking }) {
+
+  const [selected,setSelected]=useState('rookie');
+  const [showPhotos,setShowPhotos]=useState(false);
+  const options = useRef(null);
+  useEffect(() => {
+    if (CSS.supports("animation-timeline: view()")) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      entry.target.classList.toggle("visible", entry.isIntersecting);
+    });
+    observer.observe(options.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <>
+      <section className="lobby">
+        <Portrait obscured={showPhotos || bookingOpen}/>
+        <div className="lobby-title">
+          <a href={VENUE.googleMapsUrl} target="_blank" rel="noreferrer"><MapPin size={16}/> RR Nagar · Bengaluru</a>
+          <h1>Battle <span>Grid</span></h1>
+          <p>Paintball Arena</p>
+          <div className="lobby-links">
+            <a href="#gallery"><Play size={16} fill="currentColor"/> Arena videos</a>
+            <button onClick={()=>setShowPhotos(true)}><Images size={18}/> Photos</button>
+          </div>
+        </div>
+        <div className="loadout">
+          <div className="loadout-head">
+            <strong><i/> Select loadout</strong>
+            <a href="#packages">Compare packages <ArrowRight size={15}/></a>
+          </div>
+          <div className="loadout-row">
+            {packages?.map((pkg,index)=><button className="loadout-choice" key={pkg.id} aria-pressed={selected===pkg.id} onClick={()=>setSelected(pkg.id)}>
+              <span className="rank" aria-hidden="true">{Array.from({length:index+1},(_,i)=><i key={i}/>)}</span>
+              <span><strong>{pkg.name}</strong><small>{pkg.pellets} paintballs</small></span>
+              <b>₹{pkg.pricePerPlayer.standard.toLocaleString('en-IN')}</b>
+              {selected===pkg.id && <Check size={13} strokeWidth={4}/>}
+            </button>)}
+            <button className="start-match" onClick={()=>onOpenBooking({packageId:selected})}>Book a slot <ChevronsRight/></button>
+          </div>
+          <div className="loadout-foot"><span>Per player · Full gear included</span><span>Open daily &nbsp; 8 AM – 10 PM</span></div>
+        </div>
+        {showPhotos && <PhotoViewer items={photos} initial={0} onClose={()=>setShowPhotos(false)}/>}
+      </section>
+      <section className="story" id="about">
+        <div className="intro">
+          <div><span className="tag"><Crosshair/> About us</span><h2>Your first round<br/>at Battle Grid</h2></div>
+          <p>Arrive 30 minutes early to gear up. Your referee will walk you through the rules, split you into teams and start the first round.</p>
+        </div>
+        <div className="montage">
+          <div><img src="/images/bg-friends.jpg" loading="lazy" alt="Friends in paintball gear"/>Bring friends or colleagues. We provide the masks, markers and protective gear.</div>
+          <div className="numbers"><strong>4–30+</strong>Players per group<strong>8am–10pm</strong>Open every day</div>
+          <img src="/images/bg-lineup.jpg" alt="Five players with gear inside Battle Grid" loading="lazy"/>
+        </div>
+        <div className="choices">
+          <span className="tag"><Crosshair/> Plan your visit</span>
+          <h2>Get ready to play</h2>
+          <div className="options" ref={options}>
+            {cards.map(([label,link,pic],i) => (
+              <a href={'#'+link} key={link} style={{'--order':i}}>
+                0{i+1}<strong>{label}</strong><ArrowRight/>
+                <img alt="" loading="lazy" src={`/images/${pic}`}/>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

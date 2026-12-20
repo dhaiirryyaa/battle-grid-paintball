@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+.battle-grid/
+*.log
+
+# Unrelated demo files
+Discovate-Preview.html
+Discovate-Source.zip
+discovate-demo/
+
+# Private runtime data
+*.sqlite*
+owner-key.txt
+temporary-password.txt
+razorpay.env

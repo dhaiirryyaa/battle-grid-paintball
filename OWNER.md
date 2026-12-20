@@ -1,0 +1,54 @@
+# Battle Grid owner dashboard
+
+Open /admin on the same site as the booking form. The dashboard is separate from the public navigation.
+
+## Local setup
+
+Use Node 24 or newer. Run `npm ci`, then `npm run dev`. The server creates the SQLite database at ~/.battle-grid/arena.sqlite. The first password setup generates a random temporary password in ~/.battle-grid/temporary-password.txt. Share it privately with the owner. The old owner key no longer works. Sign in at /admin and open Password to change it. Enter the current password and a new password of at least 12 characters twice. Changing it removes the temporary file and signs out other sessions. Sessions expire after eight hours or a server restart. Each new installation has a separate password unless you migrate the same database. Keep the database private.
+
+## Daily use
+
+- Requests start as Pending. Search by phone, name or reference. Click a status count or select a visit date to filter the list. The dashboard refreshes every 30 seconds.
+- Check for conflicting requests before confirming a slot. Changing status records your decision internally. Call the customer separately. The system does not allocate capacity or send messages.
+- Pricing updates all nine per-player rates and the 50-pellet add-on. Public pages refresh on focus or within 30 seconds. Open booking forms keep the quote until submission and ask for review if the price changed. Earlier bookings retain their original totals.
+- Group minimums are 4 standard, 8 birthday and 12 corporate. The booking form accepts up to 50 players and four extra pods per player. Verify these limits with the venue before launch.
+
+## Hosting
+
+Run `npm test` and `npm run build`. Serve with `NODE_ENV=production npm start` behind HTTPS with the original Host header preserved. Use one Node process with a private persistent volume for BATTLE_GRID_DATA, outside any web root. The default listener is 127.0.0.1 on port 3000. Set HOST and PORT to suit the host. Set per-client request limits at the proxy. Keep database backups access-controlled and agree on a retention period for guest data. Only the venue operator should receive the production password. Do not deploy the development server or the static dist directory alone.
+
+## Direct UPI payments
+
+The default recipient is BattleGridPaintball at whydhairya@fam. Verify the recipient in a UPI app before sharing the site. Set BATTLE_GRID_UPI_ID and BATTLE_GRID_UPI_NAME together on the server to change them, then restart the server. Previously saved QR images still point to their original recipient.
+
+After submitting a request, guests select Show UPI QR. Returning guests can use Pay for booking with their reference and phone number. The QR and mobile link include the full saved quote in INR. The receiving app or bank can impose its own limits. No payment is verified automatically.
+
+Check the actual incoming credit and transaction ID against the guest and full quote. Only then select Mark received under Bookings. This records the payment, hides the QR on future requests and leaves slot approval separate. If a paid slot is unavailable, issue a full refund manually through the original payment method. Cancelling a booking does not move money or invalidate a QR already saved.
+
+## Optional Razorpay fallback
+
+Set BATTLE_GRID_UPI_ID to an empty string to use Razorpay for new requests instead. Existing Razorpay links stay on their previous payment flow.
+
+Use the arena owner’s Razorpay account. Start with test keys. Set these server environment variables or create a private file named razorpay.env inside BATTLE_GRID_DATA (default ~/.battle-grid). Restrict file permissions to the server user with chmod 600. Keep keys outside the repository, browser and chat.
+
+```dotenv
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+```
+
+Restart the Node server after changes. Test and live links are tracked separately. Test payments do not collect money. Use a separate database for staging. Before enabling live mode, verify the whole flow in test mode, then set the owner’s live API keys and a separate live webhook secret.
+
+In the Razorpay dashboard, point a webhook at https://YOUR-DOMAIN/api/razorpay/webhook and use a unique random secret matching RAZORPAY_WEBHOOK_SECRET. Subscribe to payment_link.paid, payment_link.cancelled and payment_link.expired. On localhost or without a webhook, use Sync payment manually.
+
+1. Guests can pay while a request is pending. For a manually confirmed booking, select Create link to collect the full saved quote in INR. Links expire at the visit or after 180 days, whichever comes first. Create them more than 16 minutes before play.
+2. Copy the hosted link and share privately with the guest. Check the amount and mode before sharing. No messages are sent automatically.
+3. Use Sync payment to check status or recover a link after a timeout. Verify payment in Razorpay if there is any discrepancy. Cancel an unpaid link before cancelling the booking. A cancelled or expired link cannot be reused. A new booking is needed to create another link.
+4. Handle refunds and disputes in Razorpay. Paid records show the original payment and do not track subsequent refunds. Booking cancellation never triggers a refund.
+
+
+## Booking notifications
+
+While signed in, the dashboard receives new requests through a live event stream and refreshes every 30 seconds as a fallback. The unread count survives sign-out and server restarts. Review bookings opens the newest requests, clears filters and marks those alerts read across the owner’s devices. This does not confirm the slots.
+
+Select Enable browser alerts and allow notifications on each supported browser. Keep the signed-in dashboard open, including in a background tab. Browser alerts require HTTPS or localhost and depend on browser and device settings. If the dashboard is closed, unread alerts appear on the next sign-in.

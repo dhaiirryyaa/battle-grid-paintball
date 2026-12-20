@@ -1,0 +1,56 @@
+.owner{min-height:100svh;background:#080808;color:#fafafa;letter-spacing:-.02em;padding-bottom:60px}
+.desk{width:min(1120px,92%);margin:auto}
+.owner :is(button,a),.topline,.tabs,.tools,.metrics{display:flex;align-items:center;gap:9px}
+.owner button{cursor:pointer;font-weight:650;border-radius:4px;padding:12px 16px}
+.owner button:disabled{opacity:.5;cursor:wait}
+.owner button:hover{background:#303030}
+.owner button[aria-pressed=true],.owner .bright{background:#bf1e28;color:#fff}
+.owner .bright:hover{background:#9e1620}
+.topline{justify-content:space-between;padding:20px 0;border-bottom:1px solid #ffffff22}
+.topline a{font-size:22px;font-weight:800;letter-spacing:-.05em}
+.owner h1{font-weight:700;font-size:clamp(30px,4vw,48px);letter-spacing:-.055em;margin:32px 0 16px}
+.owner h2{font-size:21px;font-weight:720;letter-spacing:-.04em}
+.owner p,.owner small{color:#bcbcbc;font-size:14px}
+.owner p{margin:8px 0 18px}
+.owner small,.booking-row strong{display:block}
+.owner label,.owner small{font-size:13px;font-weight:580;text-transform:capitalize}
+.owner input,.owner select{display:block;background:#171717;border:1px solid #444;border-radius:4px;padding:11px;width:100%;font-size:16px;min-width:0;color:#fff}
+.owner label :is(input,select){margin-top:6px}
+.owner [role=alert]{color:#ff7070}
+.owner .panel,.metrics button{background:#171717;border-radius:4px;padding:clamp(18px,2.5vw,34px);margin-top:18px;overflow-wrap:anywhere}
+.owner .login{max-width:430px;margin:10vh auto}
+.login h1{margin:16px 0 0;font-size:34px}
+.login button{width:100%;justify-content:center;margin-top:20px}
+.tabs button:nth-child(3){margin-left:auto}
+.metrics button{flex:1;display:block;text-align:left}
+.metrics strong{display:block;font-size:32px;line-height:1.2}
+.tools{margin:24px auto 12px;flex-wrap:wrap}
+.tools input{width:auto;max-width:100%}
+.tools input:first-child{flex:1;min-width:min(240px,100%)}
+.booking-row,.rate-row{display:grid;grid-template-columns:1.35fr 1fr 1.25fr 1fr 1fr;align-items:center;gap:20px;font-size:14px}
+.booking-row a{text-decoration:underline}
+.booking-row strong{font-size:17px}
+.rate-row{grid-template-columns:1.2fr repeat(3,1fr);font-size:17px;border-top:1px solid #303030;padding:20px 0}
+.owner .notes{background:#262626;padding:12px;margin:16px 0 0;border-radius:4px}
+.empty{text-align:center;padding-block:64px!important}
+.empty svg{margin:0 auto 14px}
+@media(max-width:850px){
+  .booking-row,.rate-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .booking-row>div:first-child,.rate-row>strong{grid-column:1/-1}
+  .owner button{font-size:14px;padding:10px}
+  .metrics button{font-size:12px;padding:14px 8px;border-radius:4px}
+  .tools input{flex:1}
+}
+.owner{color-scheme:dark}.owner h1{font-family:var(--type);font-weight:400;letter-spacing:.015em;text-transform:uppercase}.owner .topline svg,.owner .login>svg{color:#ff5055}
+.owner .pay-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;border-top:1px solid #ffffff22;margin-top:18px;padding-top:14px;font-size:14px}
+.owner .pay-row button{padding:8px 12px;border:1px solid #ffffff30}
+.owner .pay-row code{color:#bbb;font-size:12px}
+.owner .pay-row a{text-decoration:underline}
+.owner .tabs{flex-wrap:wrap}.owner .tabs button:nth-child(3){margin-left:0}.owner .tabs button[aria-label="Refresh bookings"]{margin-left:auto}.owner .tabs+.login{margin-top:24px}@media(max-width:600px){.owner .tabs button{padding:9px;font-size:13px}.owner .tabs button[aria-pressed] svg{display:none}}
+.owner .alert-tools,.owner .alert-tools span,.owner .booking-alert{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.owner .alert-tools{justify-content:space-between;margin-bottom:16px;font-size:14px}
+.owner .alert-tools button{border:1px solid #ffffff30;padding:8px 12px}
+.owner .booking-alert{padding:16px;background:#291013;border-left:3px solid #ff5055;margin-bottom:18px}
+.owner .booking-alert svg{color:#ff595e}
+.owner .booking-alert small{margin-top:4px}
+.owner .booking-alert button{margin-left:auto}

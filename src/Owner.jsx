@@ -1,0 +1,237 @@
+import BookingAlerts from './components/BookingAlerts';
+import { useState, useEffect } from 'react';
+import { Crosshair, LockKeyhole, RefreshCw, LogOut, CalendarDays, Tags } from 'lucide-react';
+import { PACKAGES, PACKAGE_MODES } from './data/venueData';
+import { statuses } from './booking';
+import { api } from './api';
+import './owner.css';
+
+const money = value => '₹'+value.toLocaleString('en-IN');
+
+function Pricing({prices,save,busy}){
+  const [rates,setRates]=useState(prices.rates);
+  const [saved,setSaved]=useState(false);
+  function field(key,mode){
+    return <input aria-label={mode?key+' '+mode:'Ammo price'} type="number" required min="1" max="100000"
+      value={mode?rates[key][mode]:rates.ammo} onChange={e=>{
+        const amount=e.target.value===''?'':Number(e.target.value);
+        setSaved(false);
+        setRates({...rates,[key]:mode?{...rates[key],[mode]:amount}:amount});
+      }}/>;
+  }
+  return <form className="panel" onSubmit={async e=>{
+    e.preventDefault();
+    const result=await save(rates);
+    if(result)setSaved(true);
+  }}>
+    <h2>Package prices</h2>
+    <p>Whole rupees per player. Saved requests keep their original quote.</p>
+    {PACKAGES.map(pkg=><div className="rate-row" key={pkg.id}>
+      <strong>{pkg.name}<small>{pkg.pellets} pellets</small></strong>
+      {PACKAGE_MODES.map(mode=><label key={mode.id}>{mode.label}{field(pkg.id,mode.id)}</label>)}
+    </div>)}
+    <div className="rate-row">
+      <strong>Extra ammo<small>50 pellets per pod</small></strong>
+      <label>Price per pod{field('ammo')}</label>
+    </div>
+    <button className="bright" disabled={busy}>Save prices</button>
+    {saved && <span role="status"> Prices published.</span>}
+  </form>;
+}
+
+function Payment({booking:b,busy,pay}){
+  const [copied,setCopied]=useState(false);
+  const {mode,state,url,id}=b.payment;
+  if(!mode)return null;
+  if(mode==='upi')return <div className="pay-row">
+    <strong>Direct UPI · {money(b.total)}</strong>
+    {state==='paid'?<>
+      <span>Received · Verified manually</span>
+      {b.status==='Cancelled' && <span>Verify and refund any amount still due via UPI.</span>}
+    </>:<>
+      <span>Unverified</span>
+      <button type="button" disabled={busy} onClick={()=>{
+        if(window.confirm('Have you verified the full '+money(b.total)+' credit for '+b.ref+' in the receiving account?'))pay(b.ref,'received');
+      }}>Mark received</button>
+    </>}
+  </div>;
+  return <div className="pay-row">
+    <strong>Razorpay {mode==='test'?'· TEST ONLY':''}</strong>
+    <span>{({created:'Awaiting payment',paid:'Paid',cancelled:'Link cancelled',expired:'Link expired'})[state]||'No link'}</span>
+    {id && <code>{id}</code>}
+    {b.status==='Confirmed' && !state && <button className="bright" disabled={busy} onClick={()=>pay(b.ref,'create')}>Create {money(b.total)} link</button>}
+    {url && <>
+      <a href={url} target="_blank" rel="noopener noreferrer">Open link ↗</a>
+      <button disabled={busy} onClick={async()=>{
+        try{await navigator.clipboard.writeText(url);setCopied(true);setTimeout(()=>setCopied(false),1800)}
+        catch{window.prompt('Copy payment link',url)}
+      }}>{copied?'Copied':'Copy link'}</button>
+      <button disabled={busy} onClick={()=>{if(window.confirm('Cancel this payment link permanently?'))pay(b.ref,'cancel')}}>Cancel link</button>
+    </>}
+    {(state || b.status==='Confirmed') && <button disabled={busy} onClick={()=>pay(b.ref,'sync')}>Sync payment</button>}
+    {state==='paid' && b.status==='Cancelled' && <span>Verify and issue the full refund in Razorpay if still due.</span>}
+  </div>;
+}
+
+function Requests({bookings,update,busy,pay}){
+  const [search,setSearch]=useState('');
+  const [filter,setFilter]=useState('');
+  const [date,setDate]=useState('');
+  const visible=bookings.filter(b=>(!filter||filter===b.status)&&(!date||date===b.date)&&
+    [b.name,b.phone,b.ref].some(v=>v.toLowerCase().includes(search.trim().toLowerCase())));
+  return <>
+    <div className="metrics">
+      {statuses.map(status=><button key={status} aria-pressed={filter===status} onClick={()=>setFilter(filter===status?'':status)}>
+        {status}<strong>{bookings.filter(b=>b.status===status).length}</strong>
+      </button>)}
+    </div>
+    <div className="tools">
+      <input type="search" placeholder="Name, phone or reference" aria-label="Search bookings" value={search} onChange={e=>setSearch(e.target.value)}/>
+      <input aria-label="Visit date" type="date" value={date} onChange={e=>setDate(e.target.value)}/>
+      <button onClick={()=>{setDate('');setSearch('');setFilter('')}}>Clear filters</button>
+    </div>
+    <p>{visible.length} requests · Newest first · Bengaluru time</p>
+    {!visible.length && <div className="panel empty"><CalendarDays/><h2>{bookings.length?'No matching requests':'No bookings yet'}</h2>
+      <p>{bookings.length?'Try another date or clear your filters.':'New website requests will appear here for review.'}</p></div>}
+    {bookings.length>0 && !bookings[0].payment.mode && <p className="pay-row">Razorpay is offline. Add the owner’s API keys on the server to enable payment links.</p>}
+    {visible.map(b=><article key={b.ref} className="panel">
+      <div className="booking-row">
+        <div><small>{b.ref}</small><h2>{b.name}</h2><a href={'tel:'+b.phone.replace(/[^+0-9]/g,'')}>{b.phone}</a></div>
+        <div><small>Visit</small><strong>{new Date(b.date+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</strong>{b.slot}</div>
+        <div><small>{b.occasion} · {b.squadSize} players</small><strong>{PACKAGES.find(p=>p.id===b.packageId)?.name}</strong>{b.extraAmmoPacks} extra pods/player</div>
+        <div><small>Quoted total</small><strong>{money(b.total)}</strong>{money(b.total/b.squadSize)} / player</div>
+        <label>Status<select aria-label={'Status for '+b.ref} disabled={busy} value={b.status} onChange={e=>update(b.ref,e.target.value)}>
+          {statuses.map(s=><option key={s}>{s}</option>)}
+        </select></label>
+      </div>
+      <Payment booking={b} busy={busy} pay={pay}/>
+      {b.notes && <p className="notes">{b.notes}</p>}
+    </article>)}
+    {!!visible.length && <p>Status updates are internal. Contact guests directly to confirm their visit.</p>}
+  </>;
+}
+
+function PasswordForm({busy,save}){
+  const [message,setMessage]=useState('');
+  return <form className="panel login" onSubmit={async e=>{
+    e.preventDefault();
+    const form=e.currentTarget;
+    const {currentPassword,newPassword,repeat}=Object.fromEntries(new FormData(form));
+    if(newPassword!==repeat)return setMessage('The new passwords don’t match.');
+    setMessage('');
+    if(await save({currentPassword,newPassword})){
+      form.reset();
+      setMessage('Password updated. Other sessions have been signed out.');
+    }
+  }}>
+    <h2>Change password</h2>
+    <label>Current password<input name="currentPassword" type="password" autoComplete="current-password" required/></label>
+    <label>New password<input name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={256} required/></label>
+    <p>Use at least 12 characters.</p>
+    <label>Confirm new password<input name="repeat" type="password" autoComplete="new-password" required/></label>
+    {message && <p role="status">{message}</p>}
+    <button className="bright" disabled={busy}>Update password</button>
+  </form>;
+}
+
+export default function Owner(){
+  const [reviewId,setReviewId]=useState(0);
+  const [temporary,setTemporary]=useState(false);
+  const [bookings,setBookings]=useState(null);
+  const [prices,setPrices]=useState(null);
+  const [tab,setTab]=useState('Bookings');
+  const [busy,setBusy]=useState(true);
+  const [error,setError]=useState('');
+  async function run(task){
+    setBusy(true);setError('');
+    try{return await task()}
+    catch(err){
+      if(err.status===401){setBookings(null);setPrices(null)}
+      setError(err.message);
+    }finally{setBusy(false)}
+  }
+  const load=async()=>{
+    const [rows,rates,account]=await Promise.all([api('bookings'),api('prices'),api('account')]);
+    setTemporary(account.temporary);
+    setBookings(rows);setPrices(rates);
+  };
+  useEffect(()=>{
+    document.title='Owner dashboard | Battle Grid';
+    run(async()=>{try{await load()}catch(e){if(e.status!==401)throw e}});
+  },[]);
+  useEffect(()=>{
+    if(!bookings||busy)return;
+    let active=true;
+    let sequence=0;
+    async function refresh(){
+      const current=++sequence;
+      try{
+        const rows=await api('bookings');
+        if(active && current===sequence)setBookings(rows);
+      }catch(e){
+        if(!active)return;
+        if(e.status===401){setBookings(null);setPrices(null)}
+        setError(e.message);
+      }
+    }
+    const events=window.EventSource?new EventSource('/api/booking-events'):null;
+    if(events)events.onmessage=refresh;
+    else refresh();
+    const timer=setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);
+    return ()=>{active=false;clearInterval(timer);events?.close();window.removeEventListener('focus',refresh)};
+  },[Boolean(bookings),busy]);
+  const review=refs=>run(async()=>{
+    setTab('Bookings');
+    setReviewId(id=>id+1);
+    await api('alerts/read','POST',{refs});
+    setBookings(await api('bookings'));
+  });
+  const save=rates=>run(async()=>{
+    const result=await api('prices','PUT',{rates,version:prices.version});
+    setPrices(result);return true;
+  });
+  const pay=(ref,action)=>run(async()=>{
+    await api(action==='received'?'upi/received':'razorpay','POST',{ref,action});
+    setBookings(await api('bookings'));
+  });
+  const update=(ref,status)=>run(async()=>{
+    if(status==='Cancelled' && bookings.find(b=>b.ref===ref)?.payment.state==='paid' &&
+      !window.confirm('Paid booking. If the slot is unavailable, issue a full refund through the original payment method after cancelling. Continue?'))return;
+    await api('bookings','PATCH',{ref,status});
+    setBookings(await api('bookings'));
+  });
+  return <div className="owner"><div className="desk">
+    <div className="topline"><a href="/"><Crosshair/> Battle Grid</a>
+      {bookings && <button onClick={()=>run(async()=>{
+        await api('logout','POST',{});setBookings(null);setPrices(null);setTab('Bookings');
+      })}><LogOut size={16}/> Sign out</button>}
+    </div>
+    {!bookings ? <form className="panel login" onSubmit={e=>{
+      e.preventDefault();
+      const password=e.currentTarget.elements.password.value;
+      run(async()=>{await api('login','POST',{password});await load()});
+    }}>
+      <LockKeyhole/><h1>Owner sign in</h1><p>Manage Battle Grid bookings and prices.</p>
+      <label>Password<input type="password" name="password" autoComplete="current-password" required/></label>
+      {error && <p role="alert">{error}</p>}
+      <button className="bright" disabled={busy}>Sign in</button>
+    </form> : <>
+      <h1>Arena dashboard</h1>
+      <BookingAlerts bookings={bookings} review={review} busy={busy}/>
+      <div className="tabs">
+        <button aria-pressed={tab==='Bookings'} onClick={()=>setTab('Bookings')}><CalendarDays size={18}/> Bookings</button>
+        <button aria-pressed={tab==='Pricing'} onClick={()=>setTab('Pricing')}><Tags size={18}/> Pricing</button>
+        <button aria-pressed={tab==='Password'} onClick={()=>setTab('Password')}><LockKeyhole size={18}/> Password</button>
+        {tab==='Bookings' && <button aria-label="Refresh bookings" disabled={busy} onClick={()=>run(load)}><RefreshCw size={17}/></button>}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {temporary && <p>You’re using a temporary password. Change it in the Password tab after handover.</p>}
+      {tab==='Password'?<PasswordForm busy={busy} save={data=>run(async()=>{
+        await api('password','PUT',data);
+        setTemporary(false);
+        return true;
+      })}/>:tab==='Pricing'?<Pricing prices={prices} busy={busy} save={save}/>:<Requests key={reviewId} pay={pay} bookings={bookings} update={update} busy={busy}/>}
+    </>}
+  </div></div>;
+}
