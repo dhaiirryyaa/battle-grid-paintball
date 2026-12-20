@@ -15,7 +15,17 @@ import Footer from './components/Footer';
 export default function App() {
   const [rates,setRates] = useState(null);
   const [paymentMode,setPaymentMode]=useState(null);
-  const refresh = () => api('prices').then(data=>{setRates(data.rates);setPaymentMode(data.paymentMode)}).catch(()=>false);
+  const [failed,setFailed]=useState(false);
+  const [squad,setSquad]=useState(8);
+  const [selected,setSelected]=useState('rookie');
+  const refresh = async () => {
+    setFailed(false);
+    try{
+      const data=await api('prices');
+      setRates(data.rates);
+      setPaymentMode(data.paymentMode);
+    }catch{setFailed(true)}
+  };
   const packages = rates && PACKAGES.map(pkg=>({...pkg,pricePerPlayer:rates[pkg.id]}));
   const [bookingOpen, setBookingOpen] = useState(false);
   useEffect(()=>{
@@ -31,18 +41,18 @@ export default function App() {
   }, [Boolean(rates)]);
 
   const openBooking = (preset = null) => {
-    setBookingPreset(preset);
+    setBookingPreset(preset ?? {packageId:selected,squadSize:squad});
     setBookingOpen(true);
   };
 
   return (
-    <div className="arena-site min-h-screen bg-[#090B0D] text-slate-100 overflow-x-clip">
+    <div id="home" className="arena-site min-h-screen bg-[#090B0D] text-slate-100 overflow-x-clip">
       <Navbar onOpenBooking={openBooking} />
       <main>
-        <Hero bookingOpen={bookingOpen} onOpenBooking={openBooking} packages={packages} />
+        <Hero selected={selected} setSelected={setSelected} squad={squad} setSquad={setSquad} failed={failed} refresh={refresh} bookingOpen={bookingOpen} onOpenBooking={openBooking} packages={packages} />
         <Activities onOpenBooking={openBooking} />
         {rates ? <Packages packages={packages} ammoPrice={rates.ammo} onOpenBooking={openBooking} /> :
-          <section id="packages" className="p-10 text-center">Prices unavailable. <button onClick={refresh} className="underline">Retry</button></section>}
+          <section id="packages" className="p-10 text-center">{failed ? <>Prices unavailable. <button onClick={refresh} className="underline">Retry</button></> : 'Loading packages…'}</section>}
         <Gallery />
         <GearAndSafety />
         <FAQ />

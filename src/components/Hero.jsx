@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Crosshair, Images, Play, MapPin, ChevronsRight, Check } from 'lucide-react';
+import { ArrowRight, Crosshair, Images, Play, MapPin, ChevronsRight, Check, Minus, Plus, Users } from 'lucide-react';
 
 import Portrait from './Portrait';
 import PhotoViewer from './PhotoViewer';
@@ -12,9 +12,20 @@ const cards = [
   ['Find your package', 'packages', 'grid-3.webp'],
 ];
 
-export default function Hero({ bookingOpen, packages, onOpenBooking }) {
+function ArenaHours(){
+  const [hour,setHour]=useState(()=>new Date(Date.now()+330*60000).getUTCHours());
+  useEffect(()=>{
+    const timer=setInterval(()=>setHour(new Date(Date.now()+330*60000).getUTCHours()),30000);
+    return ()=>clearInterval(timer);
+  },[]);
+  const open=hour>=8 && hour<22;
+  return <span className="arena-hours" data-open={open}><i/>{open?'Open until 10 PM':'Opens at 8 AM'}</span>;
+}
 
-  const [selected,setSelected]=useState('rookie');
+export default function Hero({ bookingOpen, packages, onOpenBooking, selected,setSelected,squad,setSquad,failed,refresh }) {
+
+  const choice=packages?.find(pkg=>pkg.id===selected);
+  const amount=choice?.pricePerPlayer.standard*squad;
   const [showPhotos,setShowPhotos]=useState(false);
   const options = useRef(null);
   useEffect(() => {
@@ -31,7 +42,8 @@ export default function Hero({ bookingOpen, packages, onOpenBooking }) {
       <section className="lobby">
         <Portrait obscured={showPhotos || bookingOpen}/>
         <div className="lobby-title">
-          <a href={VENUE.googleMapsUrl} target="_blank" rel="noreferrer"><MapPin size={16}/> RR Nagar · Bengaluru</a>
+          <div className="arena-meta"><a href={VENUE.googleMapsUrl} target="_blank" rel="noreferrer"><MapPin size={16}/> RR Nagar · Bengaluru</a>
+          <ArenaHours/></div>
           <h1>Battle <span>Grid</span></h1>
           <p>Paintball Arena</p>
           <div className="lobby-links">
@@ -45,15 +57,28 @@ export default function Hero({ bookingOpen, packages, onOpenBooking }) {
             <a href="#packages">Compare packages <ArrowRight size={15}/></a>
           </div>
           <div className="loadout-row">
+            {!packages && !failed && [1,2,3].map(i=><div className="loadout-skeleton" aria-hidden="true" key={i}/>)}
+            {!packages && failed && <button className="retry-loadout" onClick={refresh}>Reload packages</button>}
             {packages?.map((pkg,index)=><button className="loadout-choice" key={pkg.id} aria-pressed={selected===pkg.id} onClick={()=>setSelected(pkg.id)}>
               <span className="rank" aria-hidden="true">{Array.from({length:index+1},(_,i)=><i key={i}/>)}</span>
               <span><strong>{pkg.name}</strong><small>{pkg.pellets} paintballs</small></span>
               <b>₹{pkg.pricePerPlayer.standard.toLocaleString('en-IN')}</b>
               {selected===pkg.id && <Check size={13} strokeWidth={4}/>}
             </button>)}
-            <button className="start-match" onClick={()=>onOpenBooking({packageId:selected})}>Book a slot <ChevronsRight/></button>
+            <button className="start-match" onClick={()=>onOpenBooking()} disabled={!choice}>
+              <span>Book a slot{choice && <small aria-live="polite" key={amount}>₹{amount.toLocaleString('en-IN')} for {squad} players</small>}</span>
+              <ChevronsRight/>
+            </button>
           </div>
-          <div className="loadout-foot"><span>Per player · Full gear included</span><span>Open daily &nbsp; 8 AM – 10 PM</span></div>
+          <div className="loadout-foot">
+            <span>Per player · Full gear included</span>
+            <div className="squad-control">
+              <Users size={15}/> Squad
+              <button aria-label="Remove one player" disabled={squad<=4} onClick={()=>setSquad(squad-1)}><Minus size={15}/></button>
+              <output aria-label="Players">{squad}</output>
+              <button aria-label="Add one player" disabled={squad>=50} onClick={()=>setSquad(squad+1)}><Plus size={15}/></button>
+            </div>
+          </div>
         </div>
         {showPhotos && <PhotoViewer items={photos} initial={0} onClose={()=>setShowPhotos(false)}/>}
       </section>

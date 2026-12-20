@@ -105,7 +105,7 @@ html{background:#000}
 .battle-nav nav a{font-size:clamp(12px,.95vw,17px);font-weight:650;letter-spacing:.085em;text-transform:uppercase}
 .battle-nav nav a{position:relative;padding:10px 0}
 .battle-nav nav a:after{content:'';position:absolute;left:0;bottom:1px;width:100%;height:2px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:.25s}
-.battle-nav nav a:first-child:after,.battle-nav nav a:hover:after{transform:scaleX(1)}
+.battle-nav nav a[aria-current]:after,.battle-nav nav a:hover:after{transform:scaleX(1)}
 .nav-tools{gap:clamp(10px,1.7vw,32px)}
 .nav-tools>*{cursor:pointer;justify-content:center;width:38px;height:44px;transition:color .2s}
 .nav-tools svg{width:clamp(22px,1.8vw,31px);height:auto;stroke-width:1.6}
@@ -253,16 +253,16 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
 /* Public arena lobby */
 .arena-site{--signal-red:#ff424d;--gutter:clamp(24px,5.5vw,130px);background:#030303}
 .arena-site .battle-nav{background:#030303;border-bottom:1px solid #ffffff30}
-.arena-site .battle-nav nav a:first-child{color:var(--signal-red)}
+.arena-site .battle-nav nav a[aria-current]{color:var(--signal-red)}
 .arena-site .battle-nav nav a:last-child{border:1px solid #ff424d66;padding:10px 14px}
 .lobby{display:flex;flex-direction:column;justify-content:space-between;position:relative;isolation:isolate;min-height:calc(100svh - var(--bar));overflow:hidden;background:#090909;padding:0 var(--gutter) clamp(20px,3.6vh,60px)}
 .lobby .portrait{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .lobby .portrait:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#030303ed 0%,#060606ba 23%,transparent 65%),linear-gradient(0deg,#090909 0%,#090909ed 17%,transparent 58%)}
 .lobby .aim-label{left:auto;right:var(--gutter);bottom:clamp(210px,17vw,290px);font-size:10px}
-.lobby-title{margin-block:auto;align-self:flex-start;padding:clamp(50px,7vh,135px) 0;animation:enter .6s both}
-.lobby-title>a,.lobby-links,.lobby-links>*,.loadout-head,.loadout-head>*,.loadout-foot,.loadout-choice,.start-match{display:flex;align-items:center}
-.lobby-title>a,.loadout-head,.loadout-foot,.lobby-links{font:700 clamp(11px,.86vw,15px) var(--font-mono);text-transform:uppercase;letter-spacing:.12em}
-.lobby-title>a{width:fit-content;gap:8px;color:var(--signal-red)}
+.lobby-title{margin-block:auto;align-self:flex-start;padding:clamp(36px,5.5vh,125px) 0;animation:enter .6s both}
+.arena-meta>a,.lobby-links,.lobby-links>*,.loadout-head,.loadout-head>*,.loadout-foot,.loadout-choice,.start-match{display:flex;align-items:center}
+.arena-meta>a,.loadout-head,.loadout-foot,.lobby-links{font:700 clamp(11px,.86vw,15px) var(--font-mono);text-transform:uppercase;letter-spacing:.12em}
+.arena-meta>a{width:fit-content;gap:8px;color:var(--signal-red)}
 .lobby h1{font:400 clamp(100px,min(10.8vw,18svh),220px)/.99 var(--type);letter-spacing:-.015em;text-transform:uppercase;margin:22px 0 14px;transform:skew(-5deg);text-shadow:0 5px 35px #0006}
 .lobby h1 span{display:block;color:#f51c2b}
 .lobby-title p{font:700 clamp(14px,1.42vw,30px) var(--font-sans);letter-spacing:.38em;text-transform:uppercase}
@@ -307,7 +307,7 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
  .lobby .portrait{height:66%}
  .lobby .portrait:after{background:linear-gradient(0deg,#090909 0%,#090909c9 30%,transparent 72%),linear-gradient(90deg,#07070799,transparent 76%)}
  .lobby .aim-label{bottom:auto;top:24px;right:calc(5% + 52px);font-size:9px}
- .lobby-title{padding:clamp(140px,24svh,255px) 0 26px}
+ .lobby-title{padding:clamp(108px,21svh,255px) 0 22px}
  .lobby h1{font-size:clamp(67px,19vw,98px);margin:13px 0;line-height:1.03}
  .lobby h1 span{display:inline}
  .lobby-title p{font-size:13px;letter-spacing:.3em}
@@ -317,8 +317,8 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
  .loadout-choice small{font-size:10px;margin:4px 0}
  .loadout-head a{font-size:10px;letter-spacing:0;gap:4px}
  .loadout-head strong{font-size:15px;gap:6px}
- .loadout-foot span:last-child{display:none}
- .loadout-foot{justify-content:center}
+ .loadout-foot>span{font-size:9px;max-width:120px;line-height:1.6}
+ .loadout-foot{justify-content:space-between}
 }
 
 /* Two windows onto the original logo, with its full lockup in the footer. */
@@ -342,4 +342,64 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
 @media(max-width:640px){
  .lobby-motion{top:10px}
  .lobby .portrait video{object-position:100% center}
+}
+
+/* Lobby controls and section navigation */
+.arena-site{scroll-margin-top:var(--bar)}
+.arena-site section[id]{scroll-margin-top:calc(var(--bar) - 1px)}
+.arena-site .battle-nav{position:sticky;top:0;z-index:30;transition:background .25s,border-color .25s}
+.arena-site .battle-nav.scrolled{background:#050505ed;backdrop-filter:blur(18px);border-color:#ffffff18}
+.battle-nav::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;transform-origin:left;transform:scaleX(var(--progress,0));background:linear-gradient(90deg,#a10a15,#ff303c);box-shadow:0 0 9px #ff253755}
+.battle-nav nav.expanded{max-height:calc(100dvh - var(--bar));overflow-y:auto;animation:drop-menu .22s ease-out}
+@keyframes drop-menu{from{opacity:0;transform:translateY(-8px)}}
+.arena-meta,.arena-hours,.squad-control{display:flex;align-items:center}
+.arena-meta{gap:16px;flex-wrap:wrap}
+.arena-hours{gap:8px;letter-spacing:.095em;color:#eee;text-transform:uppercase;font:600 11px var(--font-mono);text-shadow:0 1px 5px black}
+.arena-hours:before{content:"";height:14px;width:1px;background:#ffffff55;margin-right:8px}
+.arena-hours i{width:6px;height:6px;border-radius:50%;background:#999}
+.arena-hours[data-open=true] i{background:#ff3640;animation:beacon 2.6s infinite}
+@keyframes beacon{0%{box-shadow:0 0 0 0 #ff303b99}65%,100%{box-shadow:0 0 0 7px #ff303b00}}
+.lobby-links button,.lobby-links a,.loadout-head a,.battle-nav nav a{transition:color .2s}
+.lobby-links svg,.loadout-head a svg,.start-match svg{transition:transform .28s}
+.lobby-links>*:hover svg{transform:scale(1.15)}
+.loadout-head a:hover svg,.start-match:hover svg{transform:translateX(4px)}
+.loadout-row button:active,.squad-control button:active{scale:.97}
+.loadout-choice,.start-match{overflow:hidden}
+.loadout-choice[aria-pressed=true]::before,.start-match::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(108deg,transparent 30%,#ffffff29 50%,transparent 68%);transform:translateX(-110%)}
+.loadout-choice[aria-pressed=true]::before,.start-match:hover::before{animation:glint .6s ease-out}
+@keyframes glint{to{transform:translateX(110%)}}
+.loadout-choice[aria-pressed=true] .rank{animation:rank-up .28s ease-out}
+@keyframes rank-up{from{transform:translateY(5px);opacity:.3}}
+.start-match span{text-align:center}
+.start-match small{display:block;font:650 clamp(11px,.9vw,15px) var(--font-sans);letter-spacing:.025em;margin-top:5px;text-transform:none;animation:rank-up .22s ease-out}
+.squad-control{gap:10px;color:#f7f7f7}
+.squad-control output{font:700 15px var(--font-sans);text-align:center;min-width:22px;font-variant-numeric:tabular-nums}
+.squad-control button{display:grid;place-items:center;cursor:pointer;width:36px;height:36px;border:1px solid #ffffff40;background:#ffffff0a;transition:.18s}
+.squad-control button:hover:enabled{background:#cf1321;border-color:#ff404a}
+.squad-control button:disabled,.start-match:disabled{opacity:.5;cursor:default}
+.loadout-skeleton,.retry-loadout{background:linear-gradient(105deg,#151515 35%,#242424 50%,#151515 65%);background-size:250% 100%;animation:loading-packages 1.5s infinite linear;border:1px solid #ffffff26;min-height:76px}
+.retry-loadout{grid-column:1/4}
+@keyframes loading-packages{to{background-position:-180% 0}}
+.booking-window{background:none;color:white;border:none;margin:auto;width:min(672px,94vw);max-width:none;max-height:none;padding:0;overflow:visible}
+.booking-window::backdrop{background:#000b;backdrop-filter:blur(8px);animation:veil .2s ease-out}
+@keyframes veil{from{opacity:0}}
+.booking-panel{background:#131313;border:1px solid #ffffff26;border-top:3px solid #e51928;max-height:92dvh;overflow:auto;overscroll-behavior:contain;scrollbar-color:#555 #111;scrollbar-width:thin;box-shadow:0 20px 90px #000b}
+.booking-window[open] .booking-panel{animation:enter .3s cubic-bezier(.2,.75,.25,1)}
+.booking-panel>div:first-child{position:sticky;top:0;background:#111f;z-index:2}
+.booking-panel #booking-title{font:400 29px/1.3 var(--type);letter-spacing:.025em}
+.booking-panel :is(input,select,button){transition:border-color .2s,background-color .2s,transform .2s}
+.booking-panel button:disabled{cursor:default;opacity:.42}
+.booking-panel button:focus-visible,.arena-site :focus-visible{outline:2px solid white;outline-offset:3px}
+@media(max-width:640px){
+ .arena-meta{gap:9px}
+ .arena-hours,.arena-meta>a{font-size:10px;letter-spacing:.045em}
+ .arena-hours{gap:6px}
+ .arena-hours:before{margin-right:3px}
+ .squad-control{gap:7px}
+ .squad-control button{width:40px;height:40px}
+ .loadout-row .start-match{min-height:62px;gap:14px}
+ .lobby h1{font-size:min(19vw,98px)}
+ .booking-window{width:100%;margin:auto auto 0}
+ .booking-panel{max-height:94dvh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .booking-panel input,.booking-panel select{font-size:16px}
 }

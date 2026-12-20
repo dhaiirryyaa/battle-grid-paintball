@@ -34,6 +34,17 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
     }
   }, [isOpen, initialData]);
 
+  const dialog=useRef(null);
+  const panel=useRef(null);
+  useEffect(()=>{
+    if(!isOpen)return;
+    const el=dialog.current;
+    const overflow=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    el.showModal();
+    return ()=>{el.close();document.body.style.overflow=overflow};
+  },[isOpen]);
+  useEffect(()=>{if(confirmation && panel.current)panel.current.scrollTop=0},[confirmation]);
   if (!isOpen) return null;
 
   const pkg = packages.find((p) => p.id === packageId) || packages[1];
@@ -82,12 +93,12 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+    <dialog ref={dialog} aria-labelledby="booking-title" className="booking-window"
+      onCancel={event=>{event.preventDefault();if(!busy)onClose()}}
       onClick={busy ? undefined : onClose}
     >
-      <div
-        className="relative w-full max-w-2xl bg-[#151515] border border-white/15 clip-tactical my-auto shadow-2xl max-h-[95dvh] overflow-y-auto"
+      <div ref={panel}
+        className="booking-panel"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar */}
@@ -96,12 +107,12 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
             <p className="font-mono text-[10px] tracking-[0.25em] text-[#ff555d] uppercase">
               {initialData?.pay ? (paymentMode==='upi'?'// Direct UPI':'// Pay online') : confirmation ? '// Slot Request Logged' : '// Instant Slot Request'}
             </p>
-            <h3 className="font-display text-2xl font-bold uppercase text-white">
+            <h3 id="booking-title" className="font-display text-2xl font-bold uppercase text-white">
               {initialData?.pay ? 'Pay for booking' : confirmation ? 'Request received' : 'Request a slot'}
             </h3>
           </div>
           <button
-            onClick={busy ? undefined : onClose}
+            autoFocus disabled={busy} onClick={onClose}
             className="cursor-pointer w-9 h-9 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
             aria-label="Close modal"
           >
@@ -195,7 +206,7 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
                   Squad Size ({squadSize} players)
                 </label>
                 <input
-                  type="number"
+                  type="number" aria-label="Squad size"
                   required min={minimum[occasion]}
                   max={50}
                   value={squadSize}
@@ -315,6 +326,6 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
           </fieldset></form>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }
