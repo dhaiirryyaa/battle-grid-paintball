@@ -174,13 +174,13 @@ export default function Owner(){
         setError(e.message);
       }
     }
-    const events=window.EventSource?new EventSource('/api/booking-events'):null;
+    const events=prices?.streaming && window.EventSource?new EventSource('/api/booking-events'):null;
     if(events)events.onmessage=refresh;
     else refresh();
     const timer=setInterval(refresh,30000);
     window.addEventListener('focus',refresh);
     return ()=>{active=false;clearInterval(timer);events?.close();window.removeEventListener('focus',refresh)};
-  },[Boolean(bookings),busy]);
+  },[Boolean(bookings),busy,prices?.streaming]);
   const review=refs=>run(async()=>{
     setTab('Bookings');
     setReviewId(id=>id+1);

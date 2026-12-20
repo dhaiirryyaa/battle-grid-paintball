@@ -17,3 +17,5 @@ discovate-demo/
 owner-key.txt
 temporary-password.txt
 razorpay.env
+.vercel
+.env*

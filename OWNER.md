@@ -52,3 +52,11 @@ In the Razorpay dashboard, point a webhook at https://YOUR-DOMAIN/api/razorpay/w
 While signed in, the dashboard receives new requests through a live event stream and refreshes every 30 seconds as a fallback. The unread count survives sign-out and server restarts. Review bookings opens the newest requests, clears filters and marks those alerts read across the owner’s devices. This does not confirm the slots.
 
 Select Enable browser alerts and allow notifications on each supported browser. Keep the signed-in dashboard open, including in a background tab. Browser alerts require HTTPS or localhost and depend on browser and device settings. If the dashboard is closed, unread alerts appear on the next sign-in.
+
+## Vercel production
+
+The production domain uses api/[...path].js and a project-specific private Vercel Blob store. Keep BLOB_READ_WRITE_TOKEN in the production environment only. The setup script server/init-cloud.js initializes an empty store once and refuses to overwrite an existing database. Do not run it again when redeploying. A fresh deployment uses the same store.
+
+The initial production password is kept locally at ~/.battle-grid/production/temporary-password.txt on the computer that initialized the store. Change it in the dashboard after signing in. The local copy becomes invalid and can be discarded after the change. Local development has a different database and password.
+
+Hosted dashboards poll every 30 seconds and on focus. The Node server also supports live streams. The hosted API reads the private SQLite snapshot per request, and saves changes with an ETag check before confirming success. This is for low-volume use. Monitor Blob usage and migrate to a transactional database if traffic or booking volume grows. Keep backups private. Limit request rates at the edge because application counters are per function instance.

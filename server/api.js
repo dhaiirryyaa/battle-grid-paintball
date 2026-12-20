@@ -2,7 +2,7 @@ import { upiPayment } from './upi.js';
 import { ownerPassword } from './password.js';
 import { payments, paymentConfig } from './payments.js';
 import { DatabaseSync } from 'node:sqlite';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -44,12 +44,18 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
   db.prepare('INSERT OR IGNORE INTO prices VALUES(1,?,1)').run(JSON.stringify(initialRates));
   function pricing() {
     const {rates,version}=db.prepare('SELECT rates,version FROM prices WHERE id=1').get();
-    return {rates:JSON.parse(rates),version,paymentMode:config.upiId?'upi':payment.mode};
+    return {rates:JSON.parse(rates),version,paymentMode:config.upiId?'upi':payment.mode,streaming:!config.cloud};
   }
   const owner=ownerPassword(db,dir);
   const payment=payments(db,config);
   const upi=upiPayment(db,config,payment);
-  const sessions=new Map(), attempts=new Map();
+  // Hosted functions do not share memory. Store only hashes of session cookies.
+  const sessions=new Map(), attempts=config.attempts || new Map();
+  const sessionKey=value=>createHash('sha256').update(value||'').digest('hex');
+  if(config.cloud){
+    db.exec('CREATE TABLE IF NOT EXISTS owner_sessions (id TEXT PRIMARY KEY, expiry INTEGER NOT NULL)');
+    for(const row of db.prepare('SELECT * FROM owner_sessions WHERE expiry>?').all(Date.now()))sessions.set(row.id,row.expiry);
+  }
   const streams=new Map();
   function broadcast(message){
     for(const [response,id] of streams){
@@ -94,7 +100,7 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
         if(!body||typeof body!=='object'||Array.isArray(body)) return fail(400,'Invalid request');
       }
       if(route==='POST /api/razorpay/webhook'){payment.receive(body);return send(200,{ok:true});}
-      const ip=req.socket.remoteAddress;
+      const ip=config.ip || req.socket.remoteAddress;
       if(route==='POST /api/guest-payment'){
         if(limited('guest'+ip,20))return fail(429,'Please retry in one minute.');
         const {ref,phone}=body;
@@ -132,13 +138,18 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
         broadcast('data: booking\n\n');
         return send(201,{ref,total});
       }
-      const sid=req.headers.cookie?.match(/(?:^|;\s*)bg_owner=([\w-]+)/)?.[1];
+      const sid=sessionKey(req.headers.cookie?.match(/(?:^|;\s*)bg_owner=([\w-]+)/)?.[1]);
       const secure=req.socket.encrypted || origin?.startsWith('https://') || process.env.NODE_ENV==='production';
       const cookie=(value,seconds)=>res.setHeader('Set-Cookie',`bg_owner=${value}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${seconds}${secure?'; Secure':''}`);
       for(const [id,end] of sessions)if(end<=Date.now())sessions.delete(id);
       function signIn(){
         const id=token();
-        sessions.set(id,Date.now()+8*3600000);
+        const expiry=Date.now()+8*3600000;
+        sessions.set(sessionKey(id),expiry);
+        if(config.cloud){
+          db.prepare('DELETE FROM owner_sessions WHERE expiry<=?').run(Date.now());
+          db.prepare('INSERT INTO owner_sessions VALUES(?,?)').run(sessionKey(id),expiry);
+        }
         cookie(id,28800);
         return send(200,{ok:true,temporary:owner.temporary()});
       }
@@ -149,6 +160,7 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
       }
       if(!sessions.has(sid))return fail(401,'Sign in to access the dashboard.');
       if(route==='GET /api/booking-events'){
+        if(config.cloud)return send(204,null);
         res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'});
         streams.set(res,sid);
         res.once('close',()=>streams.delete(res));
@@ -171,9 +183,10 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
         if(!record)return fail(403,'Current password is incorrect.');
         if(!sessions.has(sid)||!await owner.change(record,newPassword))return fail(401,'Please sign in again.');
         sessions.clear();
+        if(config.cloud)db.exec('DELETE FROM owner_sessions');
         return signIn();
       }
-      if(route==='POST /api/logout'){sessions.delete(sid);cookie('',0);return send(200,{ok:true});}
+      if(route==='POST /api/logout'){sessions.delete(sid);if(config.cloud)db.prepare('DELETE FROM owner_sessions WHERE id=?').run(sid);cookie('',0);return send(200,{ok:true});}
       if(route==='POST /api/upi/received'){
         return upi.confirm(body.ref)?send(200,{ok:true}):fail(400,'Invalid UPI booking.');
       }

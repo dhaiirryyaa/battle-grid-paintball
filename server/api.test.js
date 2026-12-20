@@ -184,3 +184,41 @@ test('Razorpay accepts pending slots, preserves saved totals and verifies paymen
   assert.equal((await guest({ref:second.ref})).url,undefined);
   assert.equal(creates,2);
 });
+
+test('hosted requests persist bookings and sessions across invocations and retry concurrent edits',async t=>{
+  const {serve}=await import('./cloud.js');
+  const dir=mkdtempSync(join(tmpdir(),'arena-cloud-'));
+  createApi(dir).close();
+  let bytes=readFileSync(join(dir,'arena.sqlite')),version=1;
+  const store={
+    async load(){return {bytes,etag:String(version)}},
+    async save(data,etag){
+      if(String(version)!==etag)return false;
+      bytes=data;
+      version++;
+      return true;
+    }
+  };
+  const server=createServer((req,res)=>serve(req,res,store));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>{server.close();rmSync(dir,{recursive:true,force:true})});
+  let cookie='';
+  const request=async(path,data,expected=200)=>{
+    const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/'+path,{
+      method:data?'POST':'GET',headers:{cookie,'content-type':'application/json'},body:JSON.stringify(data)});
+    assert.equal(response.status,expected);
+    if(response.headers.has('set-cookie'))cookie=response.headers.get('set-cookie').split(';')[0];
+    return response.json();
+  };
+  assert.equal((await request('prices')).streaming,false);
+  const book=()=>request('bookings',{name:'Test',phone:'9000000000',date:'2099-01-01',slot:'05:00 PM',packageId:'rookie',occasion:'standard',squadSize:4,extraAmmoPacks:1,notes:'',total:3396,requestId:randomUUID()},201);
+  const [first]=await Promise.all([book(),book()]);
+  assert.equal((await request('guest-payment',{ref:first.ref,phone:'9000000000'})).total,3396);
+  await request('bookings',undefined,401);
+  await request('login',{password:readFileSync(join(dir,'temporary-password.txt'),'utf8').trim()});
+  assert.equal((await request('bookings')).length,2);
+  const old=cookie;
+  await request('logout',{});
+  cookie=old;
+  await request('bookings',undefined,401);
+});
