@@ -12,17 +12,22 @@ const clips = [
   ['reset','Between rounds','0:07',true],
   ['squad','Squad roll call','0:02',true],
 ].map(([id,title,stat,wide])=>({id,title,stat,wide,category:'Videos',video:'/videos/'+id+'.mp4',imageUrl:'/videos/'+id+'.jpg'}));
-const media=[...clips,...GALLERY_ITEMS];
+const gearUp = {
+  id: 'gear-up', title: 'Gear Up', stat: '0:11', category: 'Gear',
+  video: '/videos/gear-up.mp4', imageUrl: '/videos/gear-up.jpg',
+};
+const media=[...clips,gearUp,...GALLERY_ITEMS];
 const CATEGORIES = ['Videos','Instagram', 'All', 'Arena', 'Action', 'Gear', 'Squads'];
 
 export default function Gallery() {
   const [filter, setFilter] = useState('Videos');
   const [lightboxIdx, setLightboxIdx] = useState(null);
 
-  const visibleItems =
-    filter === 'All'
-      ? media
-      : media.filter((item) => filter === 'Instagram' ? Boolean(item.source) : item.category === filter);
+  const visibleItems = media.filter((item) => {
+    if (filter === 'Videos') return Boolean(item.video);
+    if (filter === 'Instagram') return Boolean(item.source);
+    return filter === 'All' || item.category === filter;
+  });
 
   return (
     <section id="gallery" className="relative pb-20 bg-[#0c0c0c] border-t border-white/5">
@@ -48,7 +53,7 @@ export default function Gallery() {
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {visibleItems.map((item, idx) => item.video ? (
-            <button key={item.id} className={'clip-card '+(item.wide?'wide':'')} aria-label={'Play '+item.title} onClick={()=>setLightboxIdx(idx)}>
+            <button key={item.id} className={'clip-card '+(item.wide?'wide':'')+(filter==='Gear'?' col-span-2 sm:col-span-1 aspect-[4/5]!':'')} aria-label={'Play '+item.title} onClick={()=>setLightboxIdx(idx)}>
               <img loading="lazy" src={item.imageUrl} alt=""/>
               <span><Play fill="currentColor" size={16}/></span>
               <small>{item.stat}</small>

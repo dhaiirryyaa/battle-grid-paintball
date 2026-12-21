@@ -263,7 +263,11 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
 .arena-meta>a,.lobby-links,.lobby-links>*,.loadout-head,.loadout-head>*,.loadout-foot,.loadout-choice,.start-match{display:flex;align-items:center}
 .arena-meta>a,.loadout-head,.loadout-foot,.lobby-links{font:700 clamp(11px,.86vw,15px) var(--font-mono);text-transform:uppercase;letter-spacing:.12em}
 .arena-meta>a{width:fit-content;gap:8px;color:var(--signal-red)}
-.lobby h1{width:min(53vw,1000px);margin-top:clamp(26px,4vh,56px);mix-blend-mode:screen}
+.lobby h1{position:relative;width:min(42vw,680px);margin:clamp(22px,3.5vh,40px) auto 0}
+.lobby h1:before{content:'';position:absolute;inset:-35% -24%;background:radial-gradient(ellipse,#000b 15%,transparent 72%);pointer-events:none}
+.lobby h1 .brand-symbol,.lobby h1 .brand-name{mix-blend-mode:screen}
+.lobby h1 .brand-symbol{width:52%;margin:0 auto 4%;filter:brightness(1.22)}
+.lobby-title .arena-meta,.lobby-links{justify-content:center}
 .lobby-links{margin-top:clamp(24px,4vh,56px);gap:22px;letter-spacing:.07em}
 .lobby-links>*{gap:10px;cursor:pointer;padding:8px 0}
 .lobby-links svg,.lobby-links>*:hover,.loadout-head a:hover{color:var(--signal-red)}
@@ -305,8 +309,8 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
  .lobby .portrait{height:66%}
  .lobby .portrait:after{background:linear-gradient(0deg,#090909 0%,#090909c9 30%,transparent 72%),linear-gradient(90deg,#07070799,transparent 76%)}
  .lobby .aim-label{bottom:auto;top:24px;right:calc(5% + 52px);font-size:9px}
- .lobby-title{padding:clamp(108px,21svh,255px) 0 22px}
- .lobby h1{width:90vw;margin-top:23px}
+ .lobby-title{width:100%;padding:clamp(74px,14svh,185px) 0 22px}
+ .lobby h1{width:min(79vw,420px);margin-top:20px}
  .lobby-links{margin-top:21px}
  .loadout-row .loadout-choice{display:block;padding:15px 5px 10px;text-align:center}
  .loadout-choice strong{font-size:clamp(13px,3.65vw,19px)}
@@ -318,8 +322,9 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
 }
 
 /* Two windows onto the original logo, with its full lockup in the footer. */
-.wordmark .brand-symbol,.brand-name{display:block;background:url(/images/battle-grid.png) no-repeat}
-.wordmark .brand-symbol{width:3.95em;aspect-ratio:1036/420;background-size:121.04% auto;background-position:73.4% 35.35%}
+.brand-symbol,.brand-name{display:block;background:url(/images/battle-grid.png) no-repeat}
+.brand-symbol{aspect-ratio:1036/420;background-size:121.04% auto;background-position:73.4% 35.35%}
+.wordmark .brand-symbol{width:3.95em}
 .brand-name{aspect-ratio:1156/134;background-size:108.48% auto;background-position:70% 69.15%}
 .wordmark .brand-name{width:6.4em}
 .footer-logo{display:block;width:200px;max-width:100%;aspect-ratio:1150/742;overflow:hidden}
