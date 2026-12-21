@@ -259,13 +259,11 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
 .lobby .portrait{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .lobby .portrait:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#030303ed 0%,#060606ba 23%,transparent 65%),linear-gradient(0deg,#090909 0%,#090909ed 17%,transparent 58%)}
 .lobby .aim-label{left:auto;right:var(--gutter);bottom:clamp(210px,17vw,290px);font-size:10px}
-.lobby-title{margin-block:auto;align-self:flex-start;padding:clamp(36px,5.5vh,125px) 0;animation:enter .6s both}
+.lobby-title{margin-block:auto;align-self:flex-start;padding:clamp(36px,5.5vh,125px) 0;animation:enter .6s backwards}
 .arena-meta>a,.lobby-links,.lobby-links>*,.loadout-head,.loadout-head>*,.loadout-foot,.loadout-choice,.start-match{display:flex;align-items:center}
 .arena-meta>a,.loadout-head,.loadout-foot,.lobby-links{font:700 clamp(11px,.86vw,15px) var(--font-mono);text-transform:uppercase;letter-spacing:.12em}
 .arena-meta>a{width:fit-content;gap:8px;color:var(--signal-red)}
-.lobby h1{font:400 clamp(100px,min(10.8vw,18svh),220px)/.99 var(--type);letter-spacing:-.015em;text-transform:uppercase;margin:22px 0 14px;transform:skew(-5deg);text-shadow:0 5px 35px #0006}
-.lobby h1 span{display:block;color:#f51c2b}
-.lobby-title p{font:700 clamp(14px,1.42vw,30px) var(--font-sans);letter-spacing:.38em;text-transform:uppercase}
+.lobby h1{width:min(53vw,1000px);margin-top:clamp(26px,4vh,56px);mix-blend-mode:screen}
 .lobby-links{margin-top:clamp(24px,4vh,56px);gap:22px;letter-spacing:.07em}
 .lobby-links>*{gap:10px;cursor:pointer;padding:8px 0}
 .lobby-links svg,.lobby-links>*:hover,.loadout-head a:hover{color:var(--signal-red)}
@@ -308,10 +306,8 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
  .lobby .portrait:after{background:linear-gradient(0deg,#090909 0%,#090909c9 30%,transparent 72%),linear-gradient(90deg,#07070799,transparent 76%)}
  .lobby .aim-label{bottom:auto;top:24px;right:calc(5% + 52px);font-size:9px}
  .lobby-title{padding:clamp(108px,21svh,255px) 0 22px}
- .lobby h1{font-size:clamp(67px,19vw,98px);margin:13px 0;line-height:1.03}
- .lobby h1 span{display:inline}
- .lobby-title p{font-size:13px;letter-spacing:.3em}
- .lobby-links{margin-top:15px}
+ .lobby h1{width:90vw;margin-top:23px}
+ .lobby-links{margin-top:21px}
  .loadout-row .loadout-choice{display:block;padding:15px 5px 10px;text-align:center}
  .loadout-choice strong{font-size:clamp(13px,3.65vw,19px)}
  .loadout-choice small{font-size:10px;margin:4px 0}
@@ -322,9 +318,10 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
 }
 
 /* Two windows onto the original logo, with its full lockup in the footer. */
-.wordmark .brand-symbol,.wordmark .brand-name{display:block;background:url(/images/battle-grid.png) no-repeat}
+.wordmark .brand-symbol,.brand-name{display:block;background:url(/images/battle-grid.png) no-repeat}
 .wordmark .brand-symbol{width:3.95em;aspect-ratio:1036/420;background-size:121.04% auto;background-position:73.4% 35.35%}
-.wordmark .brand-name{width:6.4em;aspect-ratio:1150/130;background-size:109.04% auto;background-position:68% 69.2%}
+.brand-name{aspect-ratio:1156/134;background-size:108.48% auto;background-position:70% 69.15%}
+.wordmark .brand-name{width:6.4em}
 .footer-logo{display:block;width:200px;max-width:100%;aspect-ratio:1150/742;overflow:hidden}
 .footer-logo img{width:109%;max-width:none;transform:translate(-5.5%,-22.8%);mix-blend-mode:screen}
 .arena-site .battle-nav{background:black}
@@ -398,7 +395,6 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
  .squad-control{gap:7px}
  .squad-control button{width:40px;height:40px}
  .loadout-row .start-match{min-height:62px;gap:14px}
- .lobby h1{font-size:min(19vw,98px)}
  .booking-window{width:100%;margin:auto auto 0}
  .booking-panel{max-height:94dvh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}
  .booking-panel input,.booking-panel select{font-size:16px}

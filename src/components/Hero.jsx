@@ -44,8 +44,7 @@ export default function Hero({ bookingOpen, packages, onOpenBooking, selected,se
         <div className="lobby-title">
           <div className="arena-meta"><a href={VENUE.googleMapsUrl} target="_blank" rel="noreferrer"><MapPin size={16}/> RR Nagar · Bengaluru</a>
           <ArenaHours/></div>
-          <h1>Battle <span>Grid</span></h1>
-          <p>Paintball Arena</p>
+          <h1 className="brand-name"><span className="sr-only">Battle Grid Paintball</span></h1>
           <div className="lobby-links">
             <a href="#gallery"><Play size={16} fill="currentColor"/> Arena videos</a>
             <button onClick={()=>setShowPhotos(true)}><Images size={18}/> Photos</button>
