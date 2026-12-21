@@ -4,30 +4,63 @@ import {venues,localDate,slotTime} from '../booking';
 import {TIME_SLOTS,PACKAGE_MODES} from '../data/venueData';
 import {api} from '../api';
 
-function WalkIns({venue}){
-  const [date,day]=useState(localDate);
-  const [slots,set]=useState(null);
+// Reconnect only failed reads. A focus change must never replace an edited draft.
+function useVenueData(path){
+  const [data,set]=useState(null);
   const [error,fail]=useState('');
-  const [revision,refresh]=useState(0);
-  const [busy,wait]=useState(false);
+  const [revision,retry]=useState(0);
   useEffect(()=>{
     let active=true;
+    let running=false;
+    let timer;
+    function reconnect(){
+      clearTimeout(timer);
+      window.removeEventListener('online',load);
+      window.removeEventListener('focus',load);
+    }
+    async function load(){
+      if(!active||running)return;
+      running=true;
+      reconnect();
+      fail('');
+      try{
+        const result=await api(path);
+        if(active)set(result);
+      }catch(e){
+        if(!active)return;
+        fail(e.message);
+        if(!e.status||e.status>=500){
+          window.addEventListener('online',load);
+          window.addEventListener('focus',load);
+          timer=setTimeout(load,30000);
+        }
+      }finally{running=false}
+    }
     set(null);
-    api('blocks?venue='+venue+'&date='+date).then(data=>{if(active)set(data)}).catch(e=>{if(active)fail(e.message)});
-    return ()=>{active=false};
-  },[venue,date,revision]);
+    load();
+    return ()=>{active=false;reconnect()};
+  },[path,revision]);
+  return [data,set,error,()=>retry(n=>n+1)];
+}
+
+function WalkIns({venue}){
+  const [date,day]=useState(localDate);
+  const [slots,,loadError,refresh]=useVenueData('blocks?venue='+venue+'&date='+date);
+  const [error,fail]=useState('');
+  const [busy,wait]=useState(false);
   async function toggle(slot,blocked){
     wait(true);fail('');
     try{await api('blocks','PUT',{venue,date,slot,blocked})}
     catch(e){fail(e.message)}
-    finally{refresh(n=>n+1);wait(false)}
+    finally{refresh();wait(false)}
   }
   return <section className="panel">
     <h2>Walk-ins · {venues[venue].name}</h2>
     <p>Block a time to take it off the website. Select a walk-in again to release it. Times are in Bengaluru.</p>
     <div className="tools"><input aria-label="Block date" type="date" value={date} min={localDate()} disabled={busy} onChange={e=>{if(e.target.value){fail('');day(e.target.value)}}}/>
-    <button onClick={()=>refresh(n=>n+1)}>Refresh slots</button></div>
+    <button disabled={busy} onClick={()=>{fail('');refresh()}}>Refresh slots</button></div>
     {error && <p role="alert">{error}</p>}
+    {loadError && <p role="alert">{loadError}</p>}
     <div className="slot-grid">{slots && TIME_SLOTS.map(({time})=>{
       const manual=slots.blocks.includes(time);
       const locked=slots.unavailable.includes(time);
@@ -64,16 +97,13 @@ function Announcements({posts,change}){
 }
 
 function Editor({venue,offers}){
-  const [draft,set]=useState();
+  const [draft,set,loadError,retry]=useVenueData('settings?venue='+venue);
   const [error,fail]=useState('');
   const [busy,wait]=useState(false);
   const [saved,done]=useState(false);
-  useEffect(()=>{
-    let active=true;
-    api('settings?venue='+venue).then(data=>{if(active)set(data)}).catch(e=>{if(active)fail(e.message)});
-    return ()=>{active=false};
-  },[venue]);
-  if(!draft)return <p role="alert">{error||'Loading…'}</p>;
+  if(!draft)return <section className="panel">
+    {loadError?<><p role="alert">{loadError}</p><button className="bright" onClick={retry}>Retry loading {venues[venue].name}</button></>:<p role="status">Loading {venues[venue].name}…</p>}
+  </section>;
   const {settings:s,rates}=draft;
   const update=patch=>{fail('');done(false);set({...draft,...patch})};
   const change=patch=>update({settings:{...s,...patch}});

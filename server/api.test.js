@@ -287,3 +287,22 @@ test('venue publishing, walk-ins, coupon totals, QR holds and manual settlement'
   await request('bookings','PATCH',{ref:b.ref,status:'Cancelled'});
   assert.deepEqual((await availability()).unavailable,[]);
 });
+
+test('dashboard retries interrupted reads, never retries saves or authentication failures',async t=>{
+  const {api}=await import('../src/api.js');
+  const calls=[];
+  const fetch=t.mock.method(globalThis,'fetch',async (url,options)=>{
+    calls.push([url,options.method]);
+    if(calls.length===1)throw new TypeError('Failed to fetch');
+    if(calls.length===2)return new Response('Bad gateway',{status:502});
+    return Response.json({venue:'rr'});
+  });
+  assert.deepEqual(await api('settings?venue=rr'),{venue:'rr'});
+  assert.equal(calls.length,3);
+  fetch.mock.mockImplementation(async()=>Response.json({error:'Sign in again'},{status:401}));
+  await assert.rejects(api('bookings'),{status:401});
+  assert.equal(fetch.mock.callCount(),4);
+  fetch.mock.mockImplementation(async()=>{throw new TypeError('Failed to fetch')});
+  await assert.rejects(api('prices','PUT',{}),/whether the change was saved/);
+  assert.equal(fetch.mock.callCount(),5);
+});

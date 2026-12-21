@@ -116,6 +116,7 @@ function PasswordForm({busy,save}){
 }
 
 export default function Owner(){
+  const [refreshError,setRefreshError]=useState('');
   const [reviewId,setReviewId]=useState(0);
   const [temporary,setTemporary]=useState(false);
   const [bookings,setBookings]=useState(null);
@@ -133,6 +134,7 @@ export default function Owner(){
   }
   const load=async()=>{
     const [rows,rates,account]=await Promise.all([api('bookings'),api('prices'),api('account')]);
+    setRefreshError('');
     setTemporary(account.temporary);
     setBookings(rows);setPrices(rates);
   };
@@ -148,19 +150,20 @@ export default function Owner(){
       const current=++sequence;
       try{
         const rows=await api('bookings');
-        if(active && current===sequence)setBookings(rows);
+        if(active && current===sequence){setBookings(rows);setRefreshError('')}
       }catch(e){
-        if(!active)return;
-        if(e.status===401){setBookings(null);setPrices(null)}
-        setError(e.message);
+        if(!active || current!==sequence)return;
+        if(e.status===401){setBookings(null);setPrices(null);setError(e.message)}
+        else setRefreshError('Showing earlier bookings. '+e.message);
       }
     }
     const events=prices?.streaming && window.EventSource?new EventSource('/api/booking-events'):null;
     if(events)events.onmessage=refresh;
-    else refresh();
+
     const timer=setInterval(refresh,30000);
+    window.addEventListener('online',refresh);
     window.addEventListener('focus',refresh);
-    return ()=>{active=false;clearInterval(timer);events?.close();window.removeEventListener('focus',refresh)};
+    return ()=>{active=false;clearInterval(timer);events?.close();window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh)};
   },[Boolean(bookings),busy,prices?.streaming]);
   const review=refs=>run(async()=>{
     setTab('Bookings');
@@ -207,6 +210,7 @@ export default function Owner(){
         {tab==='Bookings' && <button aria-label="Refresh bookings" disabled={busy} onClick={()=>run(load)}><RefreshCw size={17}/></button>}
       </div>
       {error && <p role="alert">{error}</p>}
+      {refreshError && <p role="status">{refreshError}</p>}
       {temporary && <p>You’re using a temporary password. Change it in the Password tab after handover.</p>}
       {tab==='Password'?<PasswordForm busy={busy} save={data=>run(async()=>{
         await api('password','PUT',data);
