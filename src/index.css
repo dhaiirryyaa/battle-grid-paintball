@@ -343,7 +343,7 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
 }
 @media(max-width:640px){
  .lobby-motion{top:10px}
- .lobby .portrait video{object-position:100% center}
+ .lobby .portrait video{object-position:46% center}
 }
 
 /* Lobby controls and section navigation */
