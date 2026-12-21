@@ -1,7 +1,6 @@
 import { MapPin, Clock } from 'lucide-react';
-import { VENUE } from '../data/venueData';
 
-export default function Footer({ onOpenBooking }) {
+export default function Footer({ place,onOpenBooking }) {
   return (
     <footer className="bg-[#060606] border-t border-white/10 pt-14 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -10,7 +9,7 @@ export default function Footer({ onOpenBooking }) {
           <div className="lg:col-span-2">
             <a className="footer-logo" href="#home"><img src="/images/battle-grid.png" loading="lazy" alt="Battle Grid Paintball"/></a>
             <p className="mt-4 text-sm text-slate-400 max-w-md leading-relaxed">
-              Covered, rain-proof tactical paintball action in Rajarajeshwari Nagar, Bengaluru.
+              {place.description} · {place.area}
               Built for squads, birthdays, and high-energy corporate team-building events.
             </p>
             <button
@@ -63,14 +62,14 @@ export default function Footer({ onOpenBooking }) {
             <div className="space-y-3 text-sm text-slate-400">
               <p className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-[#ff555d] shrink-0 mt-0.5" />
-                <span>{VENUE.area}</span>
+                <span>{place.area}</span>
               </p>
               <p className="flex items-start gap-2">
                 <Clock className="w-4 h-4 text-[#ff555d] shrink-0 mt-0.5" />
-                <span>{VENUE.hours} (Daily)</span>
+                <span>{place.hours} (Daily)</span>
               </p>
               <a
-                href={VENUE.googleMapsUrl}
+                href={place.googleMapsUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-block font-mono text-xs text-[#ff555d] hover:underline pt-1"
@@ -82,7 +81,7 @@ export default function Footer({ onOpenBooking }) {
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-slate-500">
-          <p>© {new Date().getFullYear()} {VENUE.name}.</p>
+          <p>© {new Date().getFullYear()} Battle Grid Paintball.</p>
           <a href="#" className="hover:text-volt">Back to top ↑</a>
         </div>
       </div>

@@ -9,8 +9,10 @@ Use Node 24 or newer. Run `npm ci`, then `npm run dev`. The server creates the S
 ## Daily use
 
 - Requests start as Pending. Search by phone, name or reference. Click a status count or select a visit date to filter the list. The dashboard refreshes every 30 seconds.
-- Check for conflicting requests before confirming a slot. Changing status records your decision internally. Call the customer separately. The system does not allocate capacity or send messages.
-- Pricing updates all nine per-player rates and the 50-pellet add-on. Public pages refresh on focus or within 30 seconds. Open booking forms keep the quote until submission and ask for review if the price changed. Earlier bookings retain their original totals.
+- In Pricing choose RR Nagar or Electronic City. Review all three package names, durations, paintball counts, player rates and pod prices. Set the address, Google Maps link, displayed hours and daily start times. Save drafts with online bookings off. Turn on Accept online bookings and save when ready. Electronic City starts closed with editable sample rates. Pre-existing bookings belong to RR Nagar.
+- In Offers & events choose a venue. Add an offer, event or tournament, enter the announcement and inclusive display dates in Bengaluru time, and save. Include the event time in Details. Active posts appear after venue selection. Offers accept one code per order and discount the full quote including ammo, rounded to whole rupees. Pausing stops new claims. Saved quotes remain payable at the original amount.
+- Walk-ins blocks one start time on one date at one venue. Click the blocked time again to release it. Each start time accepts one confirmed group. A pending request alone does not block a slot. Opening the UPI QR holds it for up to 15 minutes. Other guests cannot start payment during that hold. A saved QR can still be used outside that window.
+- Confirmed bookings with guest opt-in have a WhatsApp link. Review the draft and send it manually. It includes the venue, slot, reference and verified payment details. Call guests who did not opt in.
 - Group minimums are 4 standard, 8 birthday and 12 corporate. The booking form accepts up to 50 players and four extra pods per player. Verify these limits with the venue before launch.
 
 ## Hosting
@@ -23,7 +25,7 @@ The default recipient is BattleGridPaintball at whydhairya@fam. Verify the recip
 
 After submitting a request, guests select Show UPI QR. Returning guests can use Pay for booking with their reference and phone number. The QR and mobile link include the full saved quote in INR. The receiving app or bank can impose its own limits. No payment is verified automatically.
 
-Check the actual incoming credit and transaction ID against the guest and full quote. Only then select Mark received under Bookings. This records the payment, hides the QR on future requests and leaves slot approval separate. If a paid slot is unavailable, issue a full refund manually through the original payment method. Cancelling a booking does not move money or invalidate a QR already saved.
+Check the actual incoming credit and transaction ID against the guest and full quote. Only then select Mark received under Bookings. Enter the 12-digit UPI reference. This records the payment, hides the QR on future requests and confirms the slot if available. If another group has taken the slot or the request was cancelled, it stays cancelled and needs a refund. If a paid slot is unavailable, issue a full refund manually through the original payment method. Cancelling a booking does not move money or invalidate a QR already saved.
 
 ## Optional Razorpay fallback
 
@@ -41,7 +43,7 @@ Restart the Node server after changes. Test and live links are tracked separatel
 
 In the Razorpay dashboard, point a webhook at https://YOUR-DOMAIN/api/razorpay/webhook and use a unique random secret matching RAZORPAY_WEBHOOK_SECRET. Subscribe to payment_link.paid, payment_link.cancelled and payment_link.expired. On localhost or without a webhook, use Sync payment manually.
 
-1. Guests can pay while a request is pending. For a manually confirmed booking, select Create link to collect the full saved quote in INR. Links expire at the visit or after 180 days, whichever comes first. Create them more than 16 minutes before play.
+1. Guests can pay while a request is pending. For a manually confirmed booking, select Create link to collect the full saved quote in INR. Links expire at the visit or after 20 minutes, whichever comes first. Create them more than 16 minutes before play.
 2. Copy the hosted link and share privately with the guest. Check the amount and mode before sharing. No messages are sent automatically.
 3. Use Sync payment to check status or recover a link after a timeout. Verify payment in Razorpay if there is any discrepancy. Cancel an unpaid link before cancelling the booking. A cancelled or expired link cannot be reused. A new booking is needed to create another link.
 4. Handle refunds and disputes in Razorpay. Paid records show the original payment and do not track subsequent refunds. Booking cancellation never triggers a refund.

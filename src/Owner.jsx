@@ -1,43 +1,13 @@
+import ArenaDesk from './components/ArenaDesk';
 import BookingAlerts from './components/BookingAlerts';
 import { useState, useEffect } from 'react';
 import { Crosshair, LockKeyhole, RefreshCw, LogOut, CalendarDays, Tags } from 'lucide-react';
 import { PACKAGES, PACKAGE_MODES } from './data/venueData';
-import { statuses } from './booking';
+import { statuses,venues } from './booking';
 import { api } from './api';
 import './owner.css';
 
 const money = value => '₹'+value.toLocaleString('en-IN');
-
-function Pricing({prices,save,busy}){
-  const [rates,setRates]=useState(prices.rates);
-  const [saved,setSaved]=useState(false);
-  function field(key,mode){
-    return <input aria-label={mode?key+' '+mode:'Ammo price'} type="number" required min="1" max="100000"
-      value={mode?rates[key][mode]:rates.ammo} onChange={e=>{
-        const amount=e.target.value===''?'':Number(e.target.value);
-        setSaved(false);
-        setRates({...rates,[key]:mode?{...rates[key],[mode]:amount}:amount});
-      }}/>;
-  }
-  return <form className="panel" onSubmit={async e=>{
-    e.preventDefault();
-    const result=await save(rates);
-    if(result)setSaved(true);
-  }}>
-    <h2>Package prices</h2>
-    <p>Whole rupees per player. Saved requests keep their original quote.</p>
-    {PACKAGES.map(pkg=><div className="rate-row" key={pkg.id}>
-      <strong>{pkg.name}<small>{pkg.pellets} pellets</small></strong>
-      {PACKAGE_MODES.map(mode=><label key={mode.id}>{mode.label}{field(pkg.id,mode.id)}</label>)}
-    </div>)}
-    <div className="rate-row">
-      <strong>Extra ammo<small>50 pellets per pod</small></strong>
-      <label>Price per pod{field('ammo')}</label>
-    </div>
-    <button className="bright" disabled={busy}>Save prices</button>
-    {saved && <span role="status"> Prices published.</span>}
-  </form>;
-}
 
 function Payment({booking:b,busy,pay}){
   const [copied,setCopied]=useState(false);
@@ -51,7 +21,8 @@ function Payment({booking:b,busy,pay}){
     </>:<>
       <span>Unverified</span>
       <button type="button" disabled={busy} onClick={()=>{
-        if(window.confirm('Have you verified the full '+money(b.total)+' credit for '+b.ref+' in the receiving account?'))pay(b.ref,'received');
+        const id=window.prompt('Check the full '+money(b.total)+' credit for '+b.ref+' in your bank app. Enter its 12-digit UPI reference to record payment and confirm the slot. A conflicting or cancelled slot requires a refund.');
+        if(id)pay(b.ref,'received',id);
       }}>Mark received</button>
     </>}
   </div>;
@@ -75,10 +46,11 @@ function Payment({booking:b,busy,pay}){
 
 function Requests({bookings,update,busy,pay}){
   const [search,setSearch]=useState('');
+  const [venue,choose]=useState('');
   const [filter,setFilter]=useState('');
   const [date,setDate]=useState('');
-  const visible=bookings.filter(b=>(!filter||filter===b.status)&&(!date||date===b.date)&&
-    [b.name,b.phone,b.ref].some(v=>v.toLowerCase().includes(search.trim().toLowerCase())));
+  const visible=bookings.filter(b=>(!venue||b.venue===venue)&&(!filter||filter===b.status)&&(!date||date===b.date)&&
+    [b.name,b.phone,b.ref,b.transactionId||''].some(v=>v.toLowerCase().includes(search.trim().toLowerCase())));
   return <>
     <div className="metrics">
       {statuses.map(status=><button key={status} aria-pressed={filter===status} onClick={()=>setFilter(filter===status?'':status)}>
@@ -86,9 +58,10 @@ function Requests({bookings,update,busy,pay}){
       </button>)}
     </div>
     <div className="tools">
-      <input type="search" placeholder="Name, phone or reference" aria-label="Search bookings" value={search} onChange={e=>setSearch(e.target.value)}/>
+      <select aria-label="Bookings venue" style={{width:'auto'}} value={venue} onChange={e=>choose(e.target.value)}><option value="">Both venues</option>{Object.entries(venues).map(([key,v])=><option key={key} value={key}>{v.name}</option>)}</select>
+      <input type="search"  placeholder="Name, phone or reference" aria-label="Search bookings" value={search} onChange={e=>setSearch(e.target.value)}/>
       <input aria-label="Visit date" type="date" value={date} onChange={e=>setDate(e.target.value)}/>
-      <button onClick={()=>{setDate('');setSearch('');setFilter('')}}>Clear filters</button>
+      <button onClick={()=>{choose('');setDate('');setSearch('');setFilter('')}}>Clear filters</button>
     </div>
     <p>{visible.length} requests · Newest first · Bengaluru time</p>
     {!visible.length && <div className="panel empty"><CalendarDays/><h2>{bookings.length?'No matching requests':'No bookings yet'}</h2>
@@ -97,17 +70,25 @@ function Requests({bookings,update,busy,pay}){
     {visible.map(b=><article key={b.ref} className="panel">
       <div className="booking-row">
         <div><small>{b.ref}</small><h2>{b.name}</h2><a href={'tel:'+b.phone.replace(/[^+0-9]/g,'')}>{b.phone}</a></div>
-        <div><small>Visit</small><strong>{new Date(b.date+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</strong>{b.slot}</div>
-        <div><small>{b.occasion} · {b.squadSize} players</small><strong>{PACKAGES.find(p=>p.id===b.packageId)?.name}</strong>{b.extraAmmoPacks} extra pods/player</div>
-        <div><small>Quoted total</small><strong>{money(b.total)}</strong>{money(b.total/b.squadSize)} / player</div>
+        <div><small>{venues[b.venue].name}</small><strong>{new Date(b.date+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</strong>{b.slot}</div>
+        <div><small>{b.occasion} · {b.squadSize} players</small><strong>{b.packageName||PACKAGES.find(p=>p.id===b.packageId)?.name}</strong>{b.extraAmmoPacks} extra pods/player</div>
+        <div><small>Quoted total</small><strong>{money(b.total)}</strong>{b.coupon && <small>{b.coupon} · −{money(b.discount)}</small>}</div>
         <label>Status<select aria-label={'Status for '+b.ref} disabled={busy} value={b.status} onChange={e=>update(b.ref,e.target.value)}>
           {statuses.map(s=><option key={s}>{s}</option>)}
         </select></label>
       </div>
       <Payment booking={b} busy={busy} pay={pay}/>
+      {b.transactionId && <p>Transaction ID · {b.transactionId}</p>}
+      {b.status==='Pending' && b.holdUntil>Date.now() && <p>Payment hold until {new Date(b.holdUntil).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>}
+      {b.status==='Confirmed' && b.consent && b.payment.mode!=='test' && <a className="receipt" target="_blank" rel="noopener noreferrer"
+        href={'https://wa.me/91'+b.phone.replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent(
+          'Battle Grid Paintball · Booking confirmed\n'+venues[b.venue].name+' · '+b.date+' at '+b.slot+' IST\n'+b.squadSize+' players · '+b.ref+
+          (b.payment.state==='paid'?'\nReceived '+money(b.total)+(b.transactionId?' · Transaction ID '+b.transactionId:''):'\nPayment pending')+
+          '\nPlease arrive 30 minutes early.')}>Open WhatsApp confirmation ↗</a>}
+      {b.status==='Confirmed' && !b.consent && <p>No WhatsApp opt-in. Confirm by phone.</p>}
       {b.notes && <p className="notes">{b.notes}</p>}
     </article>)}
-    {!!visible.length && <p>Status updates are internal. Contact guests directly to confirm their visit.</p>}
+    {!!visible.length && <p>WhatsApp opens a draft. Review it and press Send in WhatsApp.</p>}
   </>;
 }
 
@@ -187,13 +168,12 @@ export default function Owner(){
     await api('alerts/read','POST',{refs});
     setBookings(await api('bookings'));
   });
-  const save=rates=>run(async()=>{
-    const result=await api('prices','PUT',{rates,version:prices.version});
-    setPrices(result);return true;
-  });
-  const pay=(ref,action)=>run(async()=>{
-    await api(action==='received'?'upi/received':'razorpay','POST',{ref,action});
-    setBookings(await api('bookings'));
+  const pay=(ref,action,transactionId)=>run(async()=>{
+    await api(action==='received'?'upi/received':'razorpay','POST',{ref,action,transactionId});
+    const rows=await api('bookings');
+    setBookings(rows);
+    const paid=rows.find(b=>b.ref===ref);
+    if(paid?.payment.state==='paid' && paid.status==='Cancelled')setError('Payment recorded but slot unavailable. Issue a full refund for '+ref+'.');
   });
   const update=(ref,status)=>run(async()=>{
     if(status==='Cancelled' && bookings.find(b=>b.ref===ref)?.payment.state==='paid' &&
@@ -222,6 +202,7 @@ export default function Owner(){
       <div className="tabs">
         <button aria-pressed={tab==='Bookings'} onClick={()=>setTab('Bookings')}><CalendarDays size={18}/> Bookings</button>
         <button aria-pressed={tab==='Pricing'} onClick={()=>setTab('Pricing')}><Tags size={18}/> Pricing</button>
+        {['Walk-ins','Offers & events'].map(name=><button key={name} aria-pressed={tab===name} onClick={()=>setTab(name)}>{name}</button>)}
         <button aria-pressed={tab==='Password'} onClick={()=>setTab('Password')}><LockKeyhole size={18}/> Password</button>
         {tab==='Bookings' && <button aria-label="Refresh bookings" disabled={busy} onClick={()=>run(load)}><RefreshCw size={17}/></button>}
       </div>
@@ -231,7 +212,7 @@ export default function Owner(){
         await api('password','PUT',data);
         setTemporary(false);
         return true;
-      })}/>:tab==='Pricing'?<Pricing prices={prices} busy={busy} save={save}/>:<Requests key={reviewId} pay={pay} bookings={bookings} update={update} busy={busy}/>}
+      })}/>:tab!=='Bookings'?<ArenaDesk tab={tab}/>:<Requests key={reviewId} pay={pay} bookings={bookings} update={update} busy={busy}/>}
     </>}
   </div></div>;
 }

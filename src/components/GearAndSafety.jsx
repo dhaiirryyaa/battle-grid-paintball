@@ -3,7 +3,7 @@ import { GEAR_ITEMS } from '../data/venueData';
 
 const ICONS = [Eye, Shield, Crosshair, UserCheck, Umbrella, Sparkles];
 
-export default function GearAndSafety() {
+export default function GearAndSafety({outdoor}) {
   return (
     <section id="gear" className="relative py-20 lg:py-24 bg-[#080808] border-t border-white/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -21,7 +21,7 @@ export default function GearAndSafety() {
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {GEAR_ITEMS.map((item, idx) => {
+          {GEAR_ITEMS.filter(item=>!outdoor||item.code!=='TURF-05').map((item, idx) => {
             const Icon = ICONS[idx % ICONS.length];
             return (
               <div

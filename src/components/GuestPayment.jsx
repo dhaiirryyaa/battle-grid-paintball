@@ -1,11 +1,12 @@
 import { QRCodeSVG } from 'qrcode.react';
-import { useState } from 'react';
+import { venues } from '../booking';
+import { useState, useEffect } from 'react';
 import { CreditCard } from 'lucide-react';
 import { api } from '../api';
 
 export function RefundNotice(){
   return <p className="text-sm text-zinc-200 border-l-2 border-[#ff444d] pl-3">
-    We’ll confirm your slot by phone after payment. If your chosen slot is unavailable, we’ll refund the full amount.
+    Your slot is confirmed after payment verification. If your chosen slot is unavailable, we’ll refund the full amount.
   </p>;
 }
 
@@ -15,6 +16,11 @@ export default function GuestPayment({booking,busy,setBusy,paymentMode}){
   const [message,setMessage]=useState('');
   const [invoice,setInvoice]=useState(null);
   const [paid,setPaid]=useState(false);
+  useEffect(()=>{
+    if(!invoice?.holdUntil)return;
+    const timer=setTimeout(()=>{setInvoice(null);setMessage('Payment hold ended. If you paid, contact the arena. Otherwise, reopen the QR to check availability.')},Math.max(0,invoice.holdUntil-Date.now()));
+    return ()=>clearTimeout(timer);
+  },[invoice]);
   async function pay(event){
     event.preventDefault();
     if(busy || paid)return;
@@ -24,7 +30,7 @@ export default function GuestPayment({booking,busy,setBusy,paymentMode}){
       const result=await api('guest-payment','POST',{ref:ref.trim().toUpperCase(),phone});
       if(result.state==='paid'){
         setPaid(true);
-        setMessage('Payment already received for '+result.ref+'.');
+        setMessage('Payment received · '+result.ref+(result.transactionId?' · Transaction ID '+result.transactionId:'')+(result.status==='Cancelled'?' · Slot unavailable. Contact the arena for a refund.':result.status==='Confirmed'?' · Slot confirmed.':''));
       }else if(result.upi){
         setInvoice(result);
       }else if(!result.mode){
@@ -40,8 +46,9 @@ export default function GuestPayment({booking,busy,setBusy,paymentMode}){
   if(invoice){
     const {upi,total,ref:code}=invoice;
     return <div className="text-center bg-black/40 rounded border border-white/15 p-4 space-y-3" aria-live="polite">
-      <p className="text-xs font-mono tracking-widest uppercase text-zinc-300">Scan to pay · {code}</p>
+      <p className="text-xs font-mono tracking-widest uppercase text-zinc-300">Scan to pay · {venues[invoice.venue].name} · {code}</p>
       <h3 className="text-3xl font-bold">₹{total.toLocaleString('en-IN')}</h3>
+      <p className="text-sm">Payment window ends at {new Date(invoice.holdUntil).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
       <QRCodeSVG value={upi.uri} size={240} marginSize={4} level="M" className="mx-auto max-w-full h-auto" title={'UPI payment of ₹'+total+' to '+upi.id}/>
       <div><strong>{upi.name}</strong><p className="font-mono text-sm">{upi.id}</p></div>
       <a href={upi.uri} className="block bg-[#cd1320] rounded py-3 text-white font-semibold">Pay ₹{total.toLocaleString('en-IN')} in UPI app</a>

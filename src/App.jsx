@@ -1,5 +1,7 @@
+import VenueGate from './components/VenueGate';
+import {venues} from './booking';
 import { api } from './api';
-import { PACKAGES } from './data/venueData';
+import { PACKAGES,VENUE } from './data/venueData';
 import { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -13,20 +15,31 @@ import BookingModal from './components/BookingModal';
 import Footer from './components/Footer';
 
 export default function App() {
-  const [rates,setRates] = useState(null);
-  const [paymentMode,setPaymentMode]=useState(null);
+  const [venue,choose]=useState('rr');
+  const [sites,setSites]=useState({});
+  const [gate,show]=useState('choose');
+  const data=sites[venue];
+  const {rates,settings,paymentMode}=data||{};
+  const place={open:settings?.open,...VENUE,...venues[venue],id:venue,area:venues[venue].name+', Bengaluru',
+    address:settings?.address||VENUE.address,googleMapsUrl:settings?.map||VENUE.googleMapsUrl,hours:settings?.hours||VENUE.hours};
   const [failed,setFailed]=useState(false);
   const [squad,setSquad]=useState(8);
   const [selected,setSelected]=useState('rookie');
   const refresh = async () => {
     setFailed(false);
     try{
-      const data=await api('prices');
-      setRates(data.rates);
-      setPaymentMode(data.paymentMode);
+      const rows=await Promise.all(Object.keys(venues).map(id=>api('prices?venue='+id)));
+      setSites(Object.fromEntries(rows.map(row=>[row.venue,row])));
     }catch{setFailed(true)}
   };
-  const packages = rates && PACKAGES.map(pkg=>({...pkg,pricePerPlayer:rates[pkg.id]}));
+  const packages = rates && PACKAGES.map(pkg=>{
+    const details=settings.packages[pkg.id];
+    return {...pkg,...details,features:[details.pellets+' paintballs per player',...pkg.features.slice(1)],pricePerPlayer:rates[pkg.id]};
+  });
+  function select(id){
+    choose(id);
+    show(sites[id]?.settings.posts.length?'posts':null);
+  }
   const [bookingOpen, setBookingOpen] = useState(false);
   useEffect(()=>{
     if(bookingOpen && rates) return;
@@ -41,25 +54,29 @@ export default function App() {
   }, [Boolean(rates)]);
 
   const openBooking = (preset = null) => {
+    if(settings&&!settings.open&&!preset?.pay)return show('choose');
     setBookingPreset(preset ?? {packageId:selected,squadSize:squad});
     setBookingOpen(true);
   };
 
   return (
     <div id="home" className="arena-site min-h-screen bg-[#090B0D] text-slate-100 overflow-x-clip">
-      <Navbar onOpenBooking={openBooking} />
+      {gate && <VenueGate key={gate} choosing={gate==='choose'} current={venue} sites={sites} select={select}
+        error={failed} retry={refresh} dismiss={()=>gate==='choose'?select(venue):show(null)}
+        claim={coupon=>{show(null);openBooking({coupon,packageId:selected,squadSize:squad})}}/>}
+      <Navbar changeVenue={()=>show('choose')} onOpenBooking={openBooking} />
       <main>
-        <Hero selected={selected} setSelected={setSelected} squad={squad} setSquad={setSquad} failed={failed} refresh={refresh} bookingOpen={bookingOpen} onOpenBooking={openBooking} packages={packages} />
+        <Hero place={place} changeVenue={()=>show('choose')} updates={settings?.posts.length?()=>show('posts'):null} selected={selected} setSelected={setSelected} squad={squad} setSquad={setSquad} failed={failed} refresh={refresh} bookingOpen={bookingOpen||!!gate} onOpenBooking={openBooking} packages={packages} />
         <Activities onOpenBooking={openBooking} />
-        {rates ? <Packages packages={packages} ammoPrice={rates.ammo} onOpenBooking={openBooking} /> :
-          <section id="packages" className="p-10 text-center">{failed ? <>Prices unavailable. <button onClick={refresh} className="underline">Retry</button></> : 'Loading packages…'}</section>}
+        {rates ? <Packages key={venue} packages={packages} ammoPrice={rates.ammo} onOpenBooking={openBooking} /> :
+          <section id="packages" className="p-10 text-center">{settings&&!settings.open ? 'Bookings are paused for this arena.' : failed ? <>Prices unavailable. <button onClick={refresh} className="underline">Retry</button></> : 'Loading packages…'}</section>}
         <Gallery />
-        <GearAndSafety />
-        <FAQ />
-        <LocationSection onOpenBooking={openBooking} />
+        <GearAndSafety outdoor={venue==='ec'} />
+        <FAQ outdoor={venue==='ec'} />
+        <LocationSection place={place} onOpenBooking={openBooking} />
       </main>
-      <Footer onOpenBooking={openBooking} />
-      {rates ? <BookingModal paymentMode={paymentMode} packages={packages} ammoPrice={rates.ammo} refresh={refresh}
+      <Footer place={place} onOpenBooking={openBooking} />
+      {rates||bookingPreset?.pay ? <BookingModal key={venue} venue={venue} posts={settings?.posts||[]} paymentMode={paymentMode} packages={packages||PACKAGES} ammoPrice={rates?.ammo||0} refresh={refresh}
         isOpen={bookingOpen}
         onClose={() => setBookingOpen(false)}
         initialData={bookingPreset}

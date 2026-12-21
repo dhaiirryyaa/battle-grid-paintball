@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { MapPin, Clock, Navigation, Copy, Check, CalendarCheck } from 'lucide-react';
-import { VENUE } from '../data/venueData';
 
-export default function LocationSection({ onOpenBooking }) {
+export default function LocationSection({ place,onOpenBooking }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopyAddress = () => {
-    navigator.clipboard.writeText(`${VENUE.name}, ${VENUE.address}`);
+    navigator.clipboard.writeText(`Battle Grid Paintball, ${place.address}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2200);
   };
@@ -25,8 +24,7 @@ export default function LocationSection({ onOpenBooking }) {
                 Find The <span className="text-[#ff555d]">Arena</span>
               </h2>
               <p className="mt-3 text-slate-400 text-sm sm:text-base">
-                Located in the heart of Rajarajeshwari Nagar, South Bengaluru—easy access with parking
-                for squad vehicles and cabs.
+                {place.description} · {place.area}
               </p>
 
               <div className="mt-8 space-y-5">
@@ -38,7 +36,7 @@ export default function LocationSection({ onOpenBooking }) {
                       <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
                         Venue Address
                       </p>
-                      <p className="mt-1 text-sm text-white leading-relaxed">{VENUE.address}</p>
+                      <p className="mt-1 text-sm text-white leading-relaxed">{place.address}</p>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button
                           onClick={handleCopyAddress}
@@ -57,7 +55,7 @@ export default function LocationSection({ onOpenBooking }) {
                           )}
                         </button>
                         <a
-                          href={VENUE.googleMapsUrl}
+                          href={place.googleMapsUrl}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded bg-[#cd1320]/15 hover:bg-[#cd1320]/25 text-[#ff555d] border border-[#ef2530]/30 transition-colors"
@@ -79,11 +77,11 @@ export default function LocationSection({ onOpenBooking }) {
                         Operating Hours
                       </p>
                       <p className="mt-1 font-display text-xl font-bold text-white">
-                        {VENUE.hours}
+                        {place.hours}
                       </p>
-                      <p className="text-xs text-slate-400 mt-0.5">{VENUE.days}</p>
+                      <p className="text-xs text-slate-400 mt-0.5">{place.days}</p>
                       <p className="text-xs text-red-300/90 mt-2 font-mono">
-                        * {VENUE.arrivalNote}
+                        * {place.arrivalNote}
                       </p>
                     </div>
                   </div>
@@ -106,7 +104,7 @@ export default function LocationSection({ onOpenBooking }) {
           <div className="lg:col-span-7 bg-[#151515] border border-white/10 clip-tactical overflow-hidden min-h-[380px] relative">
             <iframe
               title="Battle Grid Paintball Location Map"
-              src={`https://maps.google.com/maps?q=${VENUE.coordinates.lat},${VENUE.coordinates.lng}&z=16&output=embed`}
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(place.address)}&z=16&output=embed`}
               className="w-full h-full min-h-[380px] grayscale-[45%] contrast-[1.1] invert-[90%] hue-rotate-180"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
@@ -114,12 +112,12 @@ export default function LocationSection({ onOpenBooking }) {
             <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-[#080808]/92 backdrop-blur-md border border-[#ef2530]/30 px-4 py-3 flex items-center justify-between gap-4">
               <div>
                 <p className="font-mono text-[10px] text-[#ff555d] tracking-widest uppercase">
-                  GPS {VENUE.coordinates.lat.toFixed(4)}, {VENUE.coordinates.lng.toFixed(4)}
+                  {place.area}
                 </p>
-                <p className="font-display text-sm font-bold text-white">{VENUE.name}</p>
+                <p className="font-display text-sm font-bold text-white">Battle Grid Paintball</p>
               </div>
               <a
-                href={VENUE.googleMapsUrl}
+                href={place.googleMapsUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="bg-[#cd1320] text-white font-mono text-[11px] font-bold px-3 py-1.5 rounded-sm shrink-0 hover:bg-[#e71a27] transition-colors"

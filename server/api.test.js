@@ -68,6 +68,8 @@ test('owner login, booking, price changes, persistence and access controls', asy
   api.close();api=createApi(dir);
   assert.deepEqual(await request('prices'),updated);
   data.requestId=randomUUID();
+  await request('bookings','POST',{...data,total:3600},409);
+  data.slot='03:30 PM';
   await request('bookings','POST',data,409);
   await request('bookings','POST',{...data,total:3600},201);
   await request('login','POST',{password});
@@ -79,7 +81,7 @@ test('owner login, booking, price changes, persistence and access controls', asy
   await request('alerts/read','POST',{refs:[old.ref]});
   assert.deepEqual((await request('bookings')).map(row=>row.unread),[1,0]);
   assert.equal((await request('guest-payment','POST',guest)).total,3396);
-  await request('upi/received','POST',{ref:saved.ref});
+  await request('upi/received','POST',{ref:saved.ref,transactionId:'123456789012'});
   const paid=await request('guest-payment','POST',guest);
   assert.equal(paid.state,'paid');
   assert.equal(paid.upi,undefined);
@@ -139,7 +141,7 @@ test('Razorpay accepts pending slots, preserves saved totals and verifies paymen
     if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];
     return result;
   }
-  const create=()=>request('bookings','POST',{name:'Test',phone:'9000000000',date:'2099-01-01',slot:'05:00 PM',packageId:'rookie',occasion:'standard',squadSize:4,extraAmmoPacks:1,notes:'',total:3396,requestId:randomUUID()},201);
+  const create=(slot='05:00 PM')=>request('bookings','POST',{name:'Test',phone:'9000000000',date:'2099-01-01',slot,packageId:'rookie',occasion:'standard',squadSize:4,extraAmmoPacks:1,notes:'',total:3396,requestId:randomUUID()},201);
   const {ref}=await create();
   const pay=(action,status)=>request('razorpay','POST',{ref,action,amount:1},status);
   const guest=(changes={},status=200)=>request('guest-payment','POST',{ref,phone:'+91 9000000000',checkout:true,total:1,...changes},status);
@@ -175,7 +177,7 @@ test('Razorpay accepts pending slots, preserves saved totals and verifies paymen
   assert.equal(await state(),'paid');
   assert.equal((await guest()).url,undefined);
   assert.equal((await guest()).state,'paid');
-  const second=await create();
+  const second=await create('03:30 PM');
   await request('bookings','PATCH',{ref:second.ref,status:'Confirmed'});
   await request('razorpay','POST',{ref:second.ref,action:'create'});
   await request('razorpay','POST',{ref:second.ref,action:'cancel'});
@@ -221,4 +223,67 @@ test('hosted requests persist bookings and sessions across invocations and retry
   await request('logout',{});
   cookie=old;
   await request('bookings',undefined,401);
+});
+
+test('venue publishing, walk-ins, coupon totals, QR holds and manual settlement', async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'arena-venues-'));
+  const api=createApi(dir,{upiId:'demo@upi'});
+  const server=createServer((req,res)=>api(req,res));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>{server.close();api.close();rmSync(dir,{recursive:true,force:true})});
+  let cookie='';
+  async function request(path,method='GET',data,status=200){
+    const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/'+path,{method,headers:{cookie,'content-type':'application/json'},body:JSON.stringify(data)});
+    const body=await res.json();
+    assert.equal(res.status,status,path+JSON.stringify(body));
+    cookie=res.headers.get('set-cookie')?.split(';')[0]||cookie;
+    return body;
+  }
+  const data={name:'Test',phone:'9000000000',date:'2099-01-01',slot:'05:00 PM',packageId:'rookie',occasion:'standard',squadSize:4,extraAmmoPacks:0,notes:'',total:2396,venue:'ec',requestId:randomUUID(),consent:true};
+  const block={venue:'ec',date:data.date,slot:data.slot,blocked:true};
+  await request('settings?venue=ec','GET',undefined,401);
+  await request('blocks','PUT',block,401);
+  assert.equal((await request('prices?venue=ec')).rates,null);
+  await request('bookings','POST',data,409);
+  await request('login','POST',{password:readFileSync(join(dir,'temporary-password.txt'),'utf8').trim()});
+  const draft=await request('settings?venue=ec');
+  draft.rates.rookie.standard=500;
+  draft.settings.packages.rookie.name='Outdoor session';
+  draft.settings.open=true;
+  await request('prices?venue=ec','PUT',draft,400);
+  Object.assign(draft.settings,{address:'Test field',map:'https://maps.app.goo.gl/test'});
+  const post={kind:'Offer',title:'Play',text:'5 percent',code:'SAVE5',percent:5,start:'2020-01-01',end:'2099-12-31',active:true};
+  draft.settings.posts=[post,{...post,code:'OLD',end:'2021-01-01'},{...post,kind:'Tournament',active:false}];
+  await request('prices?venue=ec','PUT',draft);
+  await request('prices?venue=ec','PUT',draft,409);
+  assert.deepEqual((await request('prices?venue=ec')).settings.posts,[post]);
+  assert.equal((await request('prices')).rates.rookie.standard,599);
+  await request('blocks','PUT',block);
+  const availability=()=>request('availability?venue=ec&date='+data.date);
+  assert.deepEqual((await availability()).unavailable,[data.slot]);
+  await request('bookings','POST',{...data,total:2000},409);
+  await request('bookings','POST',{...data,venue:'rr',requestId:randomUUID()},201);
+  await request('blocks','PUT',{...block,blocked:false});
+  await request('bookings','POST',{...data,coupon:'OLD',total:1900},409);
+  await request('bookings','POST',{...data,coupon:'SAVE5',total:1},409);
+  const saved=await request('bookings','POST',{...data,coupon:'save5',total:1900},201);
+  const second=await request('bookings','POST',{...data,total:2000,requestId:randomUUID()},201);
+  const bill=await request('guest-payment','POST',{ref:saved.ref,phone:data.phone});
+  assert.equal(new URL(bill.upi.uri).searchParams.get('am'),'1900.00');
+  await request('guest-payment','POST',{ref:second.ref,phone:data.phone},409);
+  await request('blocks','PUT',block,409);
+  await request('bookings','PATCH',{ref:second.ref,status:'Confirmed'},409);
+  await request('upi/received','POST',{ref:saved.ref},400);
+  const payment={ref:saved.ref,transactionId:'000123456789'};
+  await request('upi/received','POST',payment);
+  await request('upi/received','POST',payment);
+  await request('upi/received','POST',{...payment,ref:second.ref},409);
+  const [,b]=await request('bookings');
+  assert.equal(b.status,'Confirmed');
+  assert.equal(b.discount,100);
+  assert.equal(b.consent,1);
+  assert.equal(b.transactionId,payment.transactionId);
+  assert.equal(b.packageName,'Outdoor session');
+  await request('bookings','PATCH',{ref:b.ref,status:'Cancelled'});
+  assert.deepEqual((await availability()).unavailable,[]);
 });

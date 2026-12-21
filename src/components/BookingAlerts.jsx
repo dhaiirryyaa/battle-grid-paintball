@@ -1,3 +1,4 @@
+import {venues} from '../booking';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, BellRing } from 'lucide-react';
 
@@ -42,7 +43,7 @@ export default function BookingAlerts({bookings,review,busy}){
       {latest && <div className="booking-alert">
         <BellRing size={22}/>
         <div><strong>{unseen.length} new booking{unseen.length===1?'':'s'}</strong>
-          <small>{latest.name} · {latest.squadSize} players · {latest.date} · {latest.slot}</small>
+          <small>{venues[latest.venue].name} · {latest.name} · {latest.squadSize} players · {latest.date} · {latest.slot}</small>
         </div>
         <button className="bright" disabled={busy} onClick={()=>review(unseen.map(b=>b.ref))}>Review bookings</button>
       </div>}

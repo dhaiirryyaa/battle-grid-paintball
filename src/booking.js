@@ -28,3 +28,12 @@ export function checkRequest(data, now = new Date()) {
       !Number.isInteger(squadSize)||squadSize<minimum[occasion]||squadSize>50 ||
       !Number.isInteger(extraAmmoPacks)||extraAmmoPacks<0||extraAmmoPacks>4) return 'Check package, group size and extra ammo.';
 }
+
+export const venues = {
+  rr: {name:'RR Nagar', description:'Fully enclosed tactical arena'},
+  ec: {name:'Electronic City', description:'12,000 sq ft outdoor paintball field'}
+};
+export const defaultPackages = Object.fromEntries(PACKAGES.map(({id,name,pellets,duration})=>[id,{name,pellets,duration}]));
+export const couponDiscount = (total,percent)=>Math.min(total-1,Math.round(total*percent/100));
+export const validDay = day => typeof day==='string' && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+  Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day;

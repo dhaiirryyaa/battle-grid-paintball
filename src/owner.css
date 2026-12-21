@@ -54,3 +54,14 @@
 .owner .booking-alert svg{color:#ff595e}
 .owner .booking-alert small{margin-top:4px}
 .owner .booking-alert button{margin-left:auto}
+.owner .tabs{flex-wrap:wrap}
+.owner .tabs button:nth-child(3){margin-left:0}
+.desk-grid,.slot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px;margin:20px 0}
+.desk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.campaign{padding:20px 0;border-top:1px solid #444}
+.slot-grid button{display:block;text-align:left;border:1px solid #444}
+.slot-grid button:disabled{cursor:default}
+.owner .publish{display:flex;gap:10px;align-items:center}
+.owner .publish input{width:20px;height:20px;accent-color:#dc1428;margin:0}
+.owner .receipt{display:inline-flex;gap:8px;align-items:center;color:#86efac;margin-top:14px}
+@media(max-width:760px){.desk-grid{grid-template-columns:1fr}.slot-grid{grid-template-columns:1fr 1fr}.owner .tabs button{font-size:13px;padding:10px}}

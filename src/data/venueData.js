@@ -31,7 +31,7 @@ export const GAME_MODES = [
     duration: '15–20 mins / round',
     tagline: 'Pure squad elimination. Outflank, communicate, survive.',
     description:
-      'Two squads start at opposite bunker zones inside our covered tactical arena. Eliminate all opposing players before the buzzer sounds to claim the grid.',
+      'Two squads start at opposite bunker zones on the paintball field. Eliminate all opposing players before the buzzer sounds to claim the grid.',
     objectives: [
       'Best-of-3 round format with side swaps',
       'Live marshal calls & instant hit checks',
@@ -195,7 +195,7 @@ export const PACKAGE_MODES = [
 export const GEAR_ITEMS = [
   {
     title: 'Full-Face Anti-Fog Mask',
-    detail: 'High-visibility thermal lenses engineered for clear sightlines inside covered turf.',
+    detail: 'High-visibility thermal lenses engineered for clear sightlines during play.',
     code: 'GEAR-01',
   },
   {
@@ -350,7 +350,7 @@ export const FAQS = [
   },
   {
     q: 'What should I wear to the venue?',
-    a: 'Wear comfortable, breathable athletic clothes and closed-toe running or sports shoes with good grip. Paintballs are washable and bio-degradable, and optional jumpsuits are included with the Apex Loadout.',
+    a: 'Wear comfortable, breathable athletic clothes and closed-toe running or sports shoes with good grip. Paintballs are washable and bio-degradable, and ask the arena about optional jumpsuits.',
   },
   {
     q: 'How early should our squad arrive?',

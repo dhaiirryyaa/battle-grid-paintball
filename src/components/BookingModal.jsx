@@ -4,9 +4,13 @@ import { X, CheckCircle2, Copy, Check, Calendar, Users } from 'lucide-react';
 import { TIME_SLOTS } from '../data/venueData';
 
 import { api } from '../api';
-import { localDate, slotTime, minimum, checkRequest } from '../booking';
+import { localDate, slotTime, minimum, checkRequest, venues, couponDiscount } from '../booking';
 
-export default function BookingModal({ paymentMode, packages, ammoPrice, refresh, isOpen, onClose, initialData }) {
+export default function BookingModal({ venue, posts, paymentMode, packages, ammoPrice, refresh, isOpen, onClose, initialData }) {
+  const [coupon,setCoupon]=useState('');
+  const [consent,agree]=useState(false);
+  const [calendar,setCalendar]=useState(null);
+  const [revision,reload]=useState(0);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [date, setDate] = useState(localDate(new Date(Date.now()+86400000)));
@@ -25,6 +29,8 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
   useEffect(() => {
     setError('');
     if (isOpen) {
+      setCoupon(initialData?.coupon||'');
+      agree(false);
       setPackageId(initialData?.packageId || 'tactical');
       setOccasion(initialData?.occasion || 'standard');
       setSquadSize(initialData?.squadSize || 8);
@@ -45,15 +51,35 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
     return ()=>{el.close();document.body.style.overflow=overflow};
   },[isOpen]);
   useEffect(()=>{if(confirmation && panel.current)panel.current.scrollTop=0},[confirmation]);
+  useEffect(()=>{
+    if(!isOpen||confirmation||initialData?.pay||!date)return;
+    let active=true;
+    setCalendar(null);
+    async function load(){
+      try{
+        const data=await api('availability?venue='+venue+'&date='+date);
+        if(active)setCalendar({...data,date});
+      }catch{if(active)setCalendar({failed:true,date})}
+    }
+    load();
+    const timer=setInterval(load,30000);
+    return ()=>{active=false;clearInterval(timer)};
+  },[isOpen,venue,date,confirmation,initialData,revision]);
   if (!isOpen) return null;
+  const taken=calendar?.date===date?calendar.unavailable:null;
+  const available=time=>taken && !taken.includes(time)&&slotTime(date,time)>Date.now();
 
   const pkg = packages.find((p) => p.id === packageId) || packages[1];
   const pricePerPlayer =
     pkg.pricePerPlayer[occasion] + extraAmmoPacks * ammoPrice;
-  const totalEstimate = pricePerPlayer * squadSize;
+  const subtotal=pricePerPlayer*squadSize;
+  const code=coupon.trim().toUpperCase();
+  const offer=posts.find(p=>p.kind==='Offer'&&p.code===code);
+  const discount=subtotal?couponDiscount(subtotal,offer?.percent||0):0;
+  const totalEstimate=subtotal-discount;
 
   const buildSummaryText = (refCode,total) =>
-    `Battle Grid Paintball — Booking Request (${refCode})\n` +
+    `Battle Grid Paintball · ${venues[venue].name} — Booking Request (${refCode})\n` +
     `Name: ${name}\n` +
     `Phone: ${phone}\n` +
     `Date: ${date}\n` +
@@ -61,13 +87,16 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
     `Occasion: ${occasion.toUpperCase()}\n` +
     `Package: ${pkg.name} (${pkg.pellets + extraAmmoPacks * 50} pellets/player)\n` +
     `Squad Size: ${squadSize} players\n` +
+    (offer?`Coupon: ${code} (−₹${discount})\n`:'') +
     `Est. Total: ₹${total.toLocaleString('en-IN')}` +
     (notes ? `\nNotes: ${notes}` : '');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (busy) return;
-    const data={name,phone,date,slot,packageId,occasion,squadSize,extraAmmoPacks,notes,total:totalEstimate};
+    if(!available(slot))return setError('Select an available time.');
+    if(code&&!offer)return setError('Enter a valid coupon or clear the code.');
+    const data={venue,coupon:code,consent,name,phone,date,slot,packageId,occasion,squadSize,extraAmmoPacks,notes,total:totalEstimate};
     const issue=checkRequest(data);
     if(issue)return setError(issue);
     const fingerprint=JSON.stringify(data);
@@ -81,7 +110,7 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
       previous.current={};
     } catch(err) {
       setError(err.message);
-      if(err.status===409)await refresh();
+      if(err.status===409){reload(n=>n+1);await refresh()}
     } finally {setBusy(false)}
   };
 
@@ -105,7 +134,7 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-black/30">
           <div>
             <p className="font-mono text-[10px] tracking-[0.25em] text-[#ff555d] uppercase">
-              {initialData?.pay ? (paymentMode==='upi'?'// Direct UPI':'// Pay online') : confirmation ? '// Slot Request Logged' : '// Instant Slot Request'}
+              {initialData?.pay ? (paymentMode==='upi'?'// Direct UPI':'// Pay online') : confirmation ? '// Slot Request Logged' : venues[venue].name+' · Bengaluru'}
             </p>
             <h3 id="booking-title" className="font-display text-2xl font-bold uppercase text-white">
               {initialData?.pay ? 'Pay for booking' : confirmation ? 'Request received' : 'Request a slot'}
@@ -216,7 +245,8 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
               </div>
             </div>
 
-            {/* Time Slots */}
+            {calendar?.failed && <button type="button" onClick={()=>reload(n=>n+1)}>Couldn’t load slots. Retry ↻</button>}
+            {taken&&!available(slot)&&<p className="text-red-300 text-sm">{TIME_SLOTS.some(s=>available(s.time))?'Choose an available time.':'No slots available. Pick another date.'}</p>}
             <div>
               <label className="block font-mono text-[11px] uppercase tracking-wider text-slate-300 mb-2">
                 Select Time Slot
@@ -225,10 +255,10 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
                 {TIME_SLOTS.map((s) => (
                   <button
                     type="button"
-                    key={s.time} disabled={slotTime(date,s.time)<=Date.now()}
+                    key={s.time} disabled={!available(s.time)}
                     onClick={() => setSlot(s.time)}
-                    className={`cursor-pointer p-2 rounded border text-center transition-all ${
-                      slot === s.time
+                    className={`cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed p-2 rounded border text-center transition-all ${
+                      available(s.time) && slot === s.time
                         ? 'bg-[#cd1320] text-white border-[#ef2530] font-bold'
                         : 'bg-black/30 text-slate-200 border-white/10 hover:border-white/30'
                     }`}
@@ -236,10 +266,10 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
                     <span className="block font-mono text-xs">{s.time}</span>
                     <span
                       className={`block text-[10px] ${
-                        slot === s.time ? 'text-white/90' : 'text-slate-400'
+                        available(s.time) && slot === s.time ? 'text-white/90' : 'text-slate-400'
                       }`}
                     >
-                      {slotTime(date,s.time)<=Date.now()?'Passed':s.period}
+                      {slotTime(date,s.time)<=Date.now()?'Passed':!taken?'…':taken.includes(s.time)?'Unavailable':s.period}
                     </span>
                   </button>
                 ))}
@@ -304,6 +334,11 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
               />
             </div>
 
+            <label className="block text-sm">Coupon code
+              <input className="mt-2 w-full bg-black/40 border border-white/20 p-3 rounded uppercase" value={coupon} placeholder="Optional" maxLength={24} onChange={e=>{setCoupon(e.target.value.toUpperCase());setError('')}}/>
+              {code&&<span role="status" className="block mt-2">{offer?offer.percent+'% off · You save ₹'+discount.toLocaleString('en-IN'):'Code unavailable at this venue. Check the code or clear it.'}</span>}
+            </label>
+            <label className="flex items-start gap-3 text-sm"><input className="accent-red-600 mt-1" type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/>Send my booking confirmation and payment receipt to this number on WhatsApp.</label>
             <p className="text-sm text-slate-300">Minimum {minimum[occasion]} players. We’ll use your phone number to confirm availability.</p>
             {paymentMode && <RefundNotice/>}
             {error && <p role="alert" className="text-red-300">{error}</p>}
@@ -317,7 +352,7 @@ export default function BookingModal({ paymentMode, packages, ammoPrice, refresh
                 </span>
               </div>
               <button
-                type="submit" disabled={busy}
+                type="submit" disabled={busy||!available(slot)||Boolean(code&&!offer)}
                 className="cursor-pointer bg-[#cd1320] hover:bg-[#e71a27] text-white font-display font-bold uppercase tracking-wider text-sm px-8 py-3.5 clip-tactical-sm transition-all active:scale-95"
               >
                 {busy?'Sending…':paymentMode?'Continue to payment':'Send request'}

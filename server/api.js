@@ -1,3 +1,6 @@
+import {arena, validSettings} from './arena.js';
+import {venues, defaultPackages, couponDiscount, localDate, validDay} from '../src/booking.js';
+import {TIME_SLOTS,VENUE} from '../src/data/venueData.js';
 import { upiPayment } from './upi.js';
 import { ownerPassword } from './password.js';
 import { payments, paymentConfig } from './payments.js';
@@ -42,12 +45,21 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
     CREATE TRIGGER IF NOT EXISTS notify_booking AFTER INSERT ON bookings
     BEGIN INSERT INTO booking_alerts VALUES (NEW.ref); END;`);
   db.prepare('INSERT OR IGNORE INTO prices VALUES(1,?,1)').run(JSON.stringify(initialRates));
-  function pricing() {
-    const {rates,version}=db.prepare('SELECT rates,version FROM prices WHERE id=1').get();
-    return {rates:JSON.parse(rates),version,paymentMode:config.upiId?'upi':payment.mode,streaming:!config.cloud};
+  const ops=arena(db);
+  db.prepare('INSERT OR IGNORE INTO prices VALUES(2,?,1)').run(JSON.stringify(initialRates));
+  function pricing(venue='rr',admin=false){
+    const {rates,version}=db.prepare('SELECT rates,version FROM prices WHERE id=?').get(venue==='rr'?1:2);
+    const row=db.prepare('SELECT data FROM settings WHERE venue=?').get(venue);
+    const settings=row?JSON.parse(row.data):{open:venue==='rr',packages:defaultPackages,posts:[],
+      address:venue==='rr'?VENUE.address:'',map:venue==='rr'?VENUE.googleMapsUrl:'',hours:VENUE.hours};
+    settings.times??=TIME_SLOTS.map(s=>s.time);
+    if(!admin && !settings.open)return {venue,settings:{open:false,posts:[]},rates:null,version,paymentMode:config.upiId?'upi':payment.mode,streaming:!config.cloud};
+    const day=localDate();
+    if(!admin)settings.posts=settings.posts.filter(p=>p.active&&p.start<=day&&day<=p.end);
+    return {venue,settings,rates:admin||settings.open?JSON.parse(rates):null,version,paymentMode:config.upiId?'upi':payment.mode,streaming:!config.cloud};
   }
   const owner=ownerPassword(db,dir);
-  const payment=payments(db,config);
+  const payment=payments(db,config,ops);
   const upi=upiPayment(db,config,payment);
   // Hosted functions do not share memory. Store only hashes of session cookies.
   const sessions=new Map(), attempts=config.attempts || new Map();
@@ -83,7 +95,17 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
       const route=req.method+' '+path;
       const origin=req.headers.origin;
       if(origin && !['https://'+req.headers.host,'http://'+req.headers.host].includes(origin)) return fail(403,'Invalid origin');
-      if(route==='GET /api/prices') return send(200,pricing());
+      const query=new URL(req.url,'http://localhost').searchParams;
+      const location=query.get('venue')??'rr';
+      const date=query.get('date');
+      if(!Object.hasOwn(venues,location))return fail(400,'Unknown venue.');
+      if(route==='GET /api/prices')return send(200,pricing(location));
+      if(route==='GET /api/availability'){
+        if(!validDay(date))return fail(400,'Choose a date.');
+        const {settings}=pricing(location);
+        const closed=TIME_SLOTS.filter(s=>!settings.times?.includes(s.time)).map(s=>s.time);
+        return send(200,{unavailable:[...closed,...ops.unavailable(location,date)]});
+      }
       let body={};
       if(req.method!=='GET'){
         if(req.headers['content-type']?.split(';')[0]!=='application/json') return fail(415,'Expected JSON');
@@ -104,14 +126,21 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
       if(route==='POST /api/guest-payment'){
         if(limited('guest'+ip,20))return fail(429,'Please retry in one minute.');
         const {ref,phone}=body;
-        const b=typeof ref==='string' && db.prepare('SELECT ref,date,slot,status,total,phone FROM bookings WHERE ref=?').get(ref);
+        const b=typeof ref==='string' && db.prepare('SELECT * FROM bookings WHERE ref=?').get(ref);
         const digits=value=>value.replace(/[^0-9]/g,'').slice(-10);
         if(!b || typeof phone!=='string' || !/^(?:[+]?91)?[0-9]{10}$/.test(phone.replace(/[ ()-]/g,'')) || digits(phone)!==digits(b.phone))
           return fail(404,'Check your booking reference and phone number.');
         const info=upi.describe(ref);
-        const available=b.status!=='Cancelled' && slotTime(b.date,b.slot)>Date.now();
+        const settings=pricing(b.venue).settings;
+        const available=b.status!=='Cancelled' && slotTime(b.date,b.slot)>Date.now() &&
+          (b.status==='Confirmed'||b.holdUntil>Date.now()||settings.times?.includes(b.slot));
+        if(available && info.state!=='paid' && ops.taken(b))return fail(409,'This slot is unavailable. Do not pay. Please choose another slot.');
         if(info.mode==='upi'){
-          return send(200,{ref,total:b.total,mode:'upi',state:info.state,
+          if(available && info.state!=='paid' && b.holdUntil<=Date.now()){
+            b.holdUntil=Math.min(slotTime(b.date,b.slot),Date.now()+15*60000);
+            db.prepare('UPDATE bookings SET holdUntil=? WHERE ref=?').run(b.holdUntil,ref);
+          }
+          return send(200,{ref,total:b.total,mode:'upi',state:info.state,status:b.status,transactionId:b.transactionId,venue:b.venue,holdUntil:b.holdUntil,
             upi:available && info.state!=='paid'?upi.details(b):undefined});
         }
         const reply=(_,p)=>send(200,{ref,date:b.date,slot:b.slot,total:b.total,status:b.status,
@@ -128,13 +157,22 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
         if(error)return fail(400,error);
         const prior=db.prepare('SELECT ref,total FROM bookings WHERE requestId=?').get(requestId);
         if(prior)return send(200,prior);
-        const {rates}=pricing();
+        const {venue='rr',coupon='',consent=false}=body;
+        if(typeof venue!=='string'||!Object.hasOwn(venues,venue)||typeof coupon!=='string'||typeof consent!=='boolean')return fail(400,'Invalid booking details.');
+        const {rates,settings}=pricing(venue);
+        if(!settings.open)return fail(409,'This venue is not accepting bookings.');
+        if(!settings.times.includes(slot)||ops.taken({venue,date,slot}))return fail(409,'This slot is taken. Choose another time.');
+        const code=coupon.trim().toUpperCase();
+        const offer=settings.posts.find(p=>p.kind==='Offer'&&p.code===code);
+        if(code&&!offer)return fail(409,'Coupon invalid or expired. Remove it or enter a current code.');
         const base=rates[packageId][occasion];
-        const total=(base+extraAmmoPacks*rates.ammo)*squadSize;
+        const subtotal=(base+extraAmmoPacks*rates.ammo)*squadSize;
+        const discount=couponDiscount(subtotal,offer?.percent||0);
+        const total=subtotal-discount;
         if(total!==body.total)return fail(409,'Prices changed. Review the new total and submit again.');
         const ref='BG-'+randomBytes(6).toString('hex').toUpperCase();
-        db.prepare(`INSERT INTO bookings (ref,requestId,created,name,phone,date,slot,packageId,occasion,squadSize,extraAmmoPacks,notes,basePrice,ammoPrice,total)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref,requestId,new Date().toISOString(),name.trim(),phone.trim(),date,slot,packageId,occasion,squadSize,extraAmmoPacks,notes.trim(),base,rates.ammo,total);
+        db.prepare(`INSERT INTO bookings (ref,requestId,created,name,phone,date,slot,packageId,occasion,squadSize,extraAmmoPacks,notes,basePrice,ammoPrice,total,venue,coupon,discount,packageName,consent)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref,requestId,new Date().toISOString(),name.trim(),phone.trim(),date,slot,packageId,occasion,squadSize,extraAmmoPacks,notes.trim(),base,rates.ammo,total,venue,code,discount,settings.packages[packageId].name,+consent);
         broadcast('data: booking\n\n');
         return send(201,{ref,total});
       }
@@ -173,6 +211,12 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
         broadcast('data: refresh\n\n');
         return send(200,{ok:true});
       }
+      if(route==='GET /api/settings')return send(200,pricing(location,true));
+      if(route==='PUT /api/blocks')return ops.block(body,send,fail);
+      if(route==='GET /api/blocks'){
+        if(!validDay(date))return fail(400,'Select a date.');
+        return send(200,{unavailable:ops.unavailable(location,date),blocks:db.prepare('SELECT slot FROM blocks WHERE venue=? AND date=?').all(location,date).map(r=>r.slot)});
+      }
       if(route==='GET /api/account')return send(200,{temporary:owner.temporary()});
       if(route==='PUT /api/password'){
         if(limited('change'+ip,8))return fail(429,'Please retry in one minute.');
@@ -188,7 +232,15 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
       }
       if(route==='POST /api/logout'){sessions.delete(sid);if(config.cloud)db.prepare('DELETE FROM owner_sessions WHERE id=?').run(sid);cookie('',0);return send(200,{ok:true});}
       if(route==='POST /api/upi/received'){
-        return upi.confirm(body.ref)?send(200,{ok:true}):fail(400,'Invalid UPI booking.');
+        const id=typeof body.transactionId==='string' && body.transactionId.trim().toUpperCase();
+        if(!id||!/^\d{12}$/.test(id))return fail(400,'Enter the verified 12-digit UPI reference (UTR).');
+        const b=typeof body.ref==='string' && db.prepare('SELECT * FROM bookings WHERE ref=?').get(body.ref);
+        if(!b||upi.describe(b.ref).mode!=='upi')return fail(400,'Invalid UPI booking.');
+        if((b.transactionId && b.transactionId!==id)||db.prepare('SELECT ref FROM bookings WHERE transactionId=? AND ref<>?').get(id,b.ref))return fail(409,'This payment is already recorded.');
+        if(b.transactionId===id)return send(200,{ok:true});
+        upi.confirm(b.ref);
+        ops.settle(b.ref,id);
+        return send(200,{ok:true});
       }
       if(route==='POST /api/razorpay'){
         if(typeof body.ref==='string' && upi.describe(body.ref).mode==='upi')return fail(409,'Direct UPI is enabled for this booking.');
@@ -198,14 +250,19 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
       if(route==='PATCH /api/bookings'){
         if(!statuses.includes(body.status)||typeof body.ref!=='string')return fail(400,'Invalid booking or status');
         if(body.status==='Cancelled' && payment.locked(body.ref))return fail(409,'Sync or cancel the active payment link first.');
+        const b=db.prepare('SELECT * FROM bookings WHERE ref=?').get(body.ref);
+        if(b && body.status==='Confirmed' && ops.taken(b))return fail(409,'Slot is already taken.');
+        if(b && body.status==='Pending' && upi.describe(b.ref).state==='paid')return fail(409,'Paid bookings cannot be pending.');
         const result=db.prepare('UPDATE bookings SET status=? WHERE ref=?').run(body.status,body.ref);
         return result.changes?send(200,{ok:true}):fail(404,'Booking not found');
       }
       if(route==='PUT /api/prices'){
         const rates=cleanRates(body.rates);
         if(!rates||!Number.isInteger(body.version))return fail(400,'Enter whole rupee amounts from 1 to 100,000.');
-        const result=db.prepare('UPDATE prices SET rates=?,version=version+1 WHERE id=1 AND version=?').run(JSON.stringify(rates),body.version);
-        return result.changes?send(200,pricing()):fail(409,'Another edit was saved. Reload before editing again.');
+        if(body.settings && !validSettings(body.settings))return fail(400,'Check venue details, Maps link, package fields and announcement dates or duplicate codes.');
+        const result=db.prepare('UPDATE prices SET rates=?,version=version+1 WHERE id=? AND version=?').run(JSON.stringify(rates),location==='rr'?1:2,body.version);
+        if(result.changes && body.settings)db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').run(location,JSON.stringify(body.settings));
+        return result.changes?send(200,pricing(location,Boolean(body.settings))):fail(409,'Another edit was saved. Reload before editing again.');
       }
       fail(404,'Not found');
     } catch(err){console.error('Battle Grid API:',err.code);fail(500,'Could not save or load data. Please try again.');}

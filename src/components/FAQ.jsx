@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { FAQS } from '../data/venueData';
 
-export default function FAQ() {
+export default function FAQ({outdoor}) {
   const [openIdx, setOpenIdx] = useState(0);
 
   return (
@@ -44,7 +44,7 @@ export default function FAQ() {
                 </button>
                 {isOpen && (
                   <div className="px-5 sm:px-6 pb-5 text-sm text-slate-300 leading-relaxed border-t border-white/5 pt-3">
-                    {faq.a}
+                    {outdoor&&faq.q.includes('rains')?'Electronic City is outdoors. Check conditions with the arena before travelling.':faq.a}
                   </div>
                 )}
               </div>

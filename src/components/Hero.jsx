@@ -3,7 +3,7 @@ import { ArrowRight, Crosshair, Images, Play, MapPin, ChevronsRight, Check, Minu
 
 import Portrait from './Portrait';
 import PhotoViewer from './PhotoViewer';
-import { GALLERY_ITEMS, VENUE } from '../data/venueData';
+import { GALLERY_ITEMS } from '../data/venueData';
 
 const photos=GALLERY_ITEMS.filter(item=>item.source);
 const cards = [
@@ -22,7 +22,7 @@ function ArenaHours(){
   return <span className="arena-hours" data-open={open}><i/>{open?'Open until 10 PM':'Opens at 8 AM'}</span>;
 }
 
-export default function Hero({ bookingOpen, packages, onOpenBooking, selected,setSelected,squad,setSquad,failed,refresh }) {
+export default function Hero({ place,changeVenue,updates, bookingOpen, packages, onOpenBooking, selected,setSelected,squad,setSquad,failed,refresh }) {
 
   const choice=packages?.find(pkg=>pkg.id===selected);
   const amount=choice?.pricePerPlayer.standard*squad;
@@ -42,18 +42,20 @@ export default function Hero({ bookingOpen, packages, onOpenBooking, selected,se
       <section className="lobby">
         <Portrait obscured={showPhotos || bookingOpen}/>
         <div className="lobby-title">
-          <div className="arena-meta"><a href={VENUE.googleMapsUrl} target="_blank" rel="noreferrer"><MapPin size={16}/> RR Nagar · Bengaluru</a>
-          <ArenaHours/></div>
+          <div className="arena-meta"><button onClick={changeVenue} title="Change venue"><MapPin size={16}/> {place.name} ⌄</button>
+          {place.hours==='8:00 AM – 10:00 PM'?<ArenaHours/>:<span className="arena-hours">{place.hours}</span>}</div>
           <h1>
             <span className="brand-symbol" aria-hidden="true"/>
             <span className="brand-name"><span className="sr-only">Battle Grid Paintball</span></span>
           </h1>
+          {updates && <button onClick={updates} className="mx-auto block mt-5 cursor-pointer text-sm font-bold text-red-400">Offers & events ↗</button>}
           <div className="lobby-links">
             <a href="#gallery"><Play size={16} fill="currentColor"/> Arena videos</a>
             <button onClick={()=>setShowPhotos(true)}><Images size={18}/> Photos</button>
           </div>
         </div>
         <div className="loadout">
+          {place.open===false?<button className="retry-loadout" onClick={changeVenue}>Bookings paused · Change venue</button>:<>
           <div className="loadout-head">
             <strong><i/> Select loadout</strong>
             <a href="#packages">Compare packages <ArrowRight size={15}/></a>
@@ -81,6 +83,7 @@ export default function Hero({ bookingOpen, packages, onOpenBooking, selected,se
               <button aria-label="Add one player" disabled={squad>=50} onClick={()=>setSquad(squad+1)}><Plus size={15}/></button>
             </div>
           </div>
+          </>}
         </div>
         {showPhotos && <PhotoViewer items={photos} initial={0} onClose={()=>setShowPhotos(false)}/>}
       </section>
@@ -91,7 +94,7 @@ export default function Hero({ bookingOpen, packages, onOpenBooking, selected,se
         </div>
         <div className="montage">
           <div><img src="/images/bg-friends.jpg" loading="lazy" alt="Friends in paintball gear"/>Bring friends or colleagues. We provide the masks, markers and protective gear.</div>
-          <div className="numbers"><strong>4–30+</strong>Players per group<strong>8am–10pm</strong>Open every day</div>
+          <div className="numbers"><strong>4–50</strong>Players per group<strong>{place.hours}</strong>Open every day</div>
           <img src="/images/bg-lineup.jpg" alt="Five players with gear inside Battle Grid" loading="lazy"/>
         </div>
         <div className="choices">

@@ -14,7 +14,7 @@ export function paymentConfig(dir) {
   return {key,secret,webhook,upiId,payee};
 }
 
-export function payments(db,{key,secret,webhook,transport=fetch}){
+export function payments(db,{key,secret,webhook,transport=fetch},ops){
   const mode=secret && key?.match(/^rzp_(test|live)_\w+$/)?.[1] || null;
   db.exec(`CREATE TABLE IF NOT EXISTS payment_links(
     ref TEXT, mode TEXT, id TEXT UNIQUE, url TEXT, state TEXT, PRIMARY KEY(ref,mode)
@@ -26,7 +26,7 @@ export function payments(db,{key,secret,webhook,transport=fetch}){
     const link=find.get(ref,mode);
     return {mode,state:link?.state,url:link?.state==='created'?link.url:undefined,id:link?.id};
   }
-  function save(b,p){
+  function save(b,p,transaction){
     const existing=find.get(b.ref,mode);
     if(!p || !/^plink_[a-zA-Z0-9]+$/.test(p.id) || (existing && existing.id!==p.id) ||
        p.reference_id!==b.ref || p.currency!=='INR' || p.amount!==b.total*100 ||
@@ -37,6 +37,10 @@ export function payments(db,{key,secret,webhook,transport=fetch}){
     db.prepare(`INSERT INTO payment_links VALUES(?,?,?,?,?)
       ON CONFLICT(ref,mode) DO UPDATE SET state=excluded.state`)
       .run(b.ref,mode,p.id,p.short_url||null,p.status);
+    if(p.status==='paid'){
+      const id=transaction||p.payments?.find(x=>x.status==='captured' && x.amount===p.amount)?.payment_id;
+      ops.settle(b.ref,id);
+    }else db.prepare('UPDATE bookings SET holdUntil=? WHERE ref=?').run(p.status==='created'?(p.expire_by||0)*1000:0,b.ref);
   }
   async function call(suffix,body){
     const response=await transport('https://api.razorpay.com/v1/payment_links'+suffix,{
@@ -56,13 +60,14 @@ export function payments(db,{key,secret,webhook,transport=fetch}){
     try{
       const link=find.get(ref,mode);
       if(action==='create' && !link){
+        if(ops.taken(b))return fail(409,'This slot is no longer available.');
         const visit=Math.floor(slotTime(b.date,b.slot)/1000);
         const now=Math.floor(Date.now()/1000);
         if(b.status==='Cancelled'||visit<=now+960)return fail(409,'Payment requires an active slot at least 16 minutes before play.');
         // A stable, unique reference also protects retries after a lost response.
         const data=await call('',{amount:b.total*100,currency:'INR',reference_id:ref,
           description:'Battle Grid Paintball '+ref+' | '+b.date+' '+b.slot+' IST | '+b.squadSize+' players',
-          expire_by:Math.min(visit,now+86400*180),accept_partial:false,
+          expire_by:Math.min(visit,now+1200),accept_partial:false,
           notify:{sms:false,email:false},reminder_enable:false});
         save(b,data);
       }else if(link){
@@ -86,7 +91,7 @@ export function payments(db,{key,secret,webhook,transport=fetch}){
     const p=body.payload?.payment_link?.entity;
     if(!p || typeof p.reference_id!=='string' || !['payment_link.paid','payment_link.expired','payment_link.cancelled'].includes(body.event))return;
     const link=find.get(p.reference_id,mode);
-    if(link && link.id===p.id && body.event==='payment_link.'+p.status)save(booking.get(link.ref),p);
+    if(link && link.id===p.id && body.event==='payment_link.'+p.status)save(booking.get(link.ref),p,body.payload.payment?.entity?.id);
   }
   return {mode,describe,action,signed,receive,locked:ref=>pending.has(ref)||describe(ref).state==='created'};
 }
