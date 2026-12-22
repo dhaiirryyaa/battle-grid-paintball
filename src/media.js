@@ -20,7 +20,8 @@ export const defaultBackgrounds={
 };
 export const fileTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4'};
 export const maxBytes=type=>(type==='video/mp4'?60:10)*1024*1024;
-export function galleryItems(library={}){
+export function galleryItems(library={},venue='rr'){
   const {items=[],removed=[]}=library;
-  return [...items,...originalMedia.filter(item=>!removed.includes(item.id))];
+  const originals=venue==='rr'?originalMedia:[];
+  return [...items,...originals.filter(item=>!removed.includes(item.id))];
 }

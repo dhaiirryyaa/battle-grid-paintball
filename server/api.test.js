@@ -357,7 +357,14 @@ test('owner media lifecycle, protected checkout settings and payment window cons
   const details={action:'add',version:0,file:image,title:'New photo',category:'Action'};
   const first=await request('media','PUT',details);
   assert.equal((await request('prices')).media.items[0].title,'New photo');
-  assert.equal((await request('media?venue=ec')).items.length,0);
+  const {galleryItems}=await import('../src/media.js');
+  const ecLibrary=await request('media?venue=ec');
+  assert.equal(galleryItems(ecLibrary,'ec').length,0);
+  assert.ok(galleryItems(first,'rr').some(item=>item.id==='photo-cover'));
+  await request('media?venue=ec','PUT',{version:0,action:'background',target:'banner',id:'clip-reset'},400);
+  const outdoor=await request('media?venue=ec','PUT',{...details,file:await jpg(),title:'Profield photo'});
+  assert.deepEqual(galleryItems(outdoor,'ec').map(item=>item.title),['Profield photo']);
+  assert.ok(!galleryItems(await request('media'),'rr').some(item=>item.id===outdoor.items[0].id));
   await request('media','PUT',details,409);
   await request('media','PUT',{...details,version:1,file:'../arena.sqlite'},400);
   const second=await request('media','PUT',{...details,version:1,action:'replace',id:first.items[0].id,

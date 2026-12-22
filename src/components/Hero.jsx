@@ -41,7 +41,7 @@ export default function Hero({ media,background,place,changeVenue,updates, booki
   return (
     <>
       <section className="lobby">
-        <Portrait key={background.video} background={background} obscured={showPhotos || bookingOpen}/>
+        <Portrait key={background?.video||'static'} background={background} obscured={showPhotos || bookingOpen}/>
         <div className="lobby-title">
           <div className="arena-meta"><button onClick={changeVenue} title="Change venue"><MapPin size={16}/> {place.name} ⌄</button>
           {place.hours==='8:00 AM – 10:00 PM'?<ArenaHours/>:<span className="arena-hours">{place.hours}</span>}</div>
@@ -51,7 +51,7 @@ export default function Hero({ media,background,place,changeVenue,updates, booki
           </h1>
           {updates && <button onClick={updates} className="mx-auto block mt-5 cursor-pointer text-sm font-bold text-red-400">Offers & events ↗</button>}
           <div className="lobby-links">
-            <a href="#gallery"><Play size={16} fill="currentColor"/> Arena videos</a>
+            <a href="#gallery"><Play size={16} fill="currentColor"/>{media.some(item=>item.video)?' Arena videos':' Arena gallery'}</a>
             {photos.length>0 && <button onClick={()=>setShowPhotos(photos)}><Images size={18}/> Photos</button>}
           </div>
         </div>

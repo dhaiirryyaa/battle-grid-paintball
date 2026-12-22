@@ -4,7 +4,7 @@ import GalleryBanner from './GalleryBanner';
 import PhotoViewer from './PhotoViewer';
 const CATEGORIES = ['Videos','Instagram', 'All', 'Arena', 'Action', 'Gear', 'Squads'];
 
-export default function Gallery({media,background,venueName}) {
+export default function Gallery({media,background,venueName,venue}) {
   const [chosen, setFilter] = useState(null);
   const filter=chosen || (media[0]?.uploaded || !media.some(item=>item.video)?'All':'Videos');
   const [lightboxIdx, setLightboxIdx] = useState(null);
@@ -17,9 +17,9 @@ export default function Gallery({media,background,venueName}) {
 
   return (
     <section id="gallery" className="relative pb-20 bg-[#0c0c0c] border-t border-white/5">
-      <GalleryBanner key={background.video} background={background} venueName={venueName} viewerOpen={lightboxIdx!==null}/>
+      <GalleryBanner key={background?.video||'static'} background={background} venueName={venueName} viewerOpen={lightboxIdx!==null}/>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap gap-2 my-7">
+        {media.length>0&&<div className="flex flex-wrap gap-2 my-7">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat} aria-pressed={cat===filter}
@@ -36,8 +36,9 @@ export default function Gallery({media,background,venueName}) {
                 {cat}
               </button>
             ))}
-        </div>
-        {!visibleItems.length && <p className="text-zinc-400 py-6">No items in this category yet.</p>}
+        </div>}
+        {!media.length&&<p className="text-zinc-300 py-12 text-center">Photos and videos from {venue==='ec'?'Profield':venueName} will be added soon.</p>}
+        {!!media.length&&!visibleItems.length && <p className="text-zinc-400 py-6">No items in this category yet.</p>}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {visibleItems.map((item, idx) => item.video ? (
             <button key={item.id} className={'clip-card '+(item.wide?'wide':'')+(filter==='Gear'?' col-span-2 sm:col-span-1 aspect-[4/5]!':'')} aria-label={'Play '+item.title} onClick={()=>setLightboxIdx({idx,items:visibleItems})}>

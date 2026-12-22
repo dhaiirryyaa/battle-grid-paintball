@@ -4,7 +4,7 @@ import {createReadStream} from 'node:fs';
 import {mkdir,readFile,stat,writeFile,unlink} from 'node:fs/promises';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import {categories,originalMedia,fileTypes,maxBytes,galleryItems} from '../src/media.js';
+import {categories,fileTypes,maxBytes,galleryItems} from '../src/media.js';
 
 const pattern=/^[a-f0-9-]{36}\.(jpg|png|webp|mp4)$/;
 const mime=file=>Object.keys(fileTypes).find(type=>fileTypes[type]===file.split('.').pop());
@@ -106,7 +106,7 @@ export function mediaStore(db,dir,cloud){
     const data=library(venue);
     const {version,action,id,category,file,poster,target}=body;
     if(version!==data.version)return fail(409,'Gallery changed. Reload before editing.');
-    const old=galleryItems(data).find(item=>item.id===id);
+    const old=galleryItems(data,venue).find(item=>item.id===id);
     if(action==='background'){
       if(!['lobby','banner'].includes(target)||(id!==null&&!old?.video))return fail(400,'Select a video.');
       data[target]=id;

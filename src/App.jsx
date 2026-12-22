@@ -22,8 +22,8 @@ export default function App() {
   const data=sites[venue];
   const {rates,settings,paymentMode}=data||{};
   const library=data?.media;
-  const media=galleryItems(library);
-  const background=key=>media.find(item=>item.id===library?.[key]&&item.video)||defaultBackgrounds[key];
+  const media=galleryItems(library,venue);
+  const background=key=>media.find(item=>item.id===library?.[key]&&item.video)||(venue==='rr'?defaultBackgrounds[key]:null);
   const place={open:settings?.open,...VENUE,...venues[venue],id:venue,area:venues[venue].name+', Bengaluru',
     address:settings?.address||VENUE.address,googleMapsUrl:settings?.map||VENUE.googleMapsUrl,hours:settings?.hours||VENUE.hours};
   const [failed,setFailed]=useState(false);
@@ -79,7 +79,7 @@ export default function App() {
         <Activities onOpenBooking={openBooking} />
         {rates ? <Packages key={"packages-"+venue} packages={packages} ammoPrice={rates.ammo} onOpenBooking={openBooking} /> :
           <section id="packages" className="p-10 text-center">{settings&&!settings.open ? 'Bookings are paused for this arena.' : failed ? <>Prices unavailable. <button onClick={refresh} className="underline">Retry</button></> : 'Loading packages…'}</section>}
-        <Gallery key={"gallery-"+venue} media={media} venueName={place.name} background={background('banner')}/>
+        <Gallery key={"gallery-"+venue} media={media} venueName={place.name} venue={venue} background={background('banner')}/>
         <GearAndSafety outdoor={venue==='ec'} />
         <FAQ outdoor={venue==='ec'} />
         <LocationSection place={place} onOpenBooking={openBooking} />

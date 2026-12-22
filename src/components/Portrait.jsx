@@ -29,6 +29,7 @@ export default function Portrait({obscured,background}){
   const [paused,setPaused]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(()=>{
     const el=video.current;
+    if(!el)return;
     let visible=false;
     function sync(){
       if(!visible || document.hidden || paused || obscured)el.pause();
@@ -63,8 +64,8 @@ export default function Portrait({obscured,background}){
   return (
     <>
     <button className="portrait" aria-label="Fire a virtual paintball at the arena" onClick={fire}>
-      <video ref={video} muted playsInline loop preload="none" poster={background.imageUrl}
-        src={background.video} aria-hidden="true"/>
+      {background?.video&&<video ref={video} muted playsInline loop preload="none" poster={background.imageUrl}
+        src={background.video} aria-hidden="true"/>}
       <span className="sparks" aria-hidden="true">
         {Array.from({length:32},(_,i)=><i key={i} style={{
           left:((i*73)%97)+'%',bottom:((i*47)%64)+'%',
@@ -79,10 +80,10 @@ export default function Portrait({obscured,background}){
         </svg>)}
       <span className="aim-label" aria-hidden="true"><Crosshair size={15}/> {hits.length ? 'Fire again' : 'Tap to fire'}</span>
     </button>
-    <button type="button" className="lobby-motion" aria-label={paused?'Play lobby video':'Pause lobby video'}
+    {background?.video&&<button type="button" className="lobby-motion" aria-label={paused?'Play lobby video':'Pause lobby video'}
       onClick={()=>setPaused(!paused)}>
       {paused?<Play size={17}/>:<Pause size={17}/>}
-    </button>
+    </button>}
     </>
   );
 }

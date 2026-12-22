@@ -82,7 +82,7 @@ function Library({venue,busy,wait}){
   const player=useRef();
   useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview]);
   if(!data)return <Loading error={loadError} retry={retry}/>;
-  const items=galleryItems(data);
+  const items=galleryItems(data,venue);
   function edit(item){
     form.current.reset();display('');select(item);fail('');show('');
     form.current.elements.title.value=item?.title||'';
@@ -145,12 +145,13 @@ function Library({venue,busy,wait}){
       <p>Choose any gallery video. Backgrounds play muted on a loop.</p>
       <div className="desk-grid">{['lobby','banner'].map(target=><label key={target}>{target==='lobby'?'Homepage':'Gallery banner'}
         <select disabled={busy} value={data[target]||''} onChange={e=>change('background',{target,id:e.target.value||null})}>
-          <option value="">Original background</option>
+          <option value="">{venue==='rr'?'Original background':'No background video'}</option>
           {items.filter(i=>i.video).map(i=><option key={i.id} value={i.id}>{i.title}</option>)}
         </select></label>)}</div>
       <h2>Gallery · {items.length}</h2>
-      <p>Original items can be restored. Deleting an upload removes its stored file. Removing a selected background resets it to the original.</p>
-      {data.removed.length>0&&<button disabled={busy} onClick={()=>change('restore',{})}><RefreshCw size={16}/>Restore original gallery items</button>}
+      <p>{venue==='rr'?'Original items can be restored. ':''}Deleting an upload removes its stored file. Removing a selected background resets the background.</p>
+      {venue==='rr'&&data.removed.length>0&&<button disabled={busy} onClick={()=>change('restore',{})}><RefreshCw size={16}/>Restore original gallery items</button>}
+      {!items.length&&<p>No media yet. Upload photos or videos for this arena above.</p>}
       <div className="desk-grid">{items.map(item=><article key={item.id} className="asset-tile">
         {item.video?<video controls playsInline preload="none" poster={item.imageUrl} src={item.video}/>:<img src={item.imageUrl} alt={item.title} loading="lazy"/>}
         <strong>{item.title}</strong><small>{item.category} · {item.uploaded?'Uploaded':'Original'}</small>
