@@ -15,7 +15,7 @@ export default function BookingModal({ venue, posts, paymentMode, packages, ammo
   const [phone, setPhone] = useState('');
   const [date, setDate] = useState(localDate(new Date(Date.now()+86400000)));
   const [slot, setSlot] = useState('05:00 PM');
-  const [packageId, setPackageId] = useState('tactical');
+  const [packageId, setPackageId] = useState(packages[1].id);
   const [occasion, setOccasion] = useState('standard');
   const [squadSize, setSquadSize] = useState(8);
   const [extraAmmoPacks, setExtraAmmoPacks] = useState(0);
@@ -31,7 +31,7 @@ export default function BookingModal({ venue, posts, paymentMode, packages, ammo
     if (isOpen) {
       setCoupon(initialData?.coupon||'');
       agree(false);
-      setPackageId(initialData?.packageId || 'tactical');
+      setPackageId(initialData?.packageId || packages[1].id);
       setOccasion(initialData?.occasion || 'standard');
       setSquadSize(initialData?.squadSize || 8);
       setExtraAmmoPacks(initialData?.extraAmmoPacks || 0);
@@ -85,7 +85,7 @@ export default function BookingModal({ venue, posts, paymentMode, packages, ammo
     `Date: ${date}\n` +
     `Time Slot: ${slot}\n` +
     `Occasion: ${occasion.toUpperCase()}\n` +
-    `Package: ${pkg.name} (${pkg.pellets + extraAmmoPacks * 50} pellets/player)\n` +
+    `Package: ${pkg.name} (${pkg.pellets + extraAmmoPacks * 50} paintballs/player${pkg.rounds ? " · "+pkg.rounds+" rounds" : ""})\n` +
     `Squad Size: ${squadSize} players\n` +
     (offer?`Coupon: ${code} (−₹${discount})\n`:'') +
     `Est. Total: ₹${total.toLocaleString('en-IN')}` +
@@ -289,7 +289,7 @@ export default function BookingModal({ venue, posts, paymentMode, packages, ammo
                 >
                   {packages.map((p) => (
                     <option key={p.id} value={p.id} className="bg-[#151515]">
-                      {p.name} ({p.pellets} pellets) — ₹{p.pricePerPlayer[occasion]}
+                      {p.name} ({p.pellets} paintballs{p.rounds && ` · ${p.rounds} rounds`}) — ₹{p.pricePerPlayer[occasion]}
                     </option>
                   ))}
                 </select>

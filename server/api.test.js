@@ -239,16 +239,28 @@ test('venue publishing, walk-ins, coupon totals, QR holds and manual settlement'
     cookie=res.headers.get('set-cookie')?.split(';')[0]||cookie;
     return body;
   }
-  const data={name:'Test',phone:'9000000000',date:'2099-01-01',slot:'05:00 PM',packageId:'rookie',occasion:'standard',squadSize:4,extraAmmoPacks:0,notes:'',total:2396,venue:'ec',requestId:randomUUID(),consent:true};
+  const data={name:'Test',phone:'9000000000',date:'2099-01-01',slot:'05:00 PM',packageId:'basic',occasion:'standard',squadSize:4,extraAmmoPacks:0,notes:'',total:2396,venue:'ec',requestId:randomUUID(),consent:true};
   const block={venue:'ec',date:data.date,slot:data.slot,blocked:true};
   await request('settings?venue=ec','GET',undefined,401);
   await request('blocks','PUT',block,401);
-  assert.equal((await request('prices?venue=ec')).rates,null);
-  await request('bookings','POST',data,409);
+  const field=await request('prices?venue=ec');
+  const rr=await request('prices');
+  assert.equal(field.settings.open,true);
+  assert.equal(field.settings.hours,rr.settings.hours);
+  assert.deepEqual(field.settings.times,rr.settings.times);
+  for(const [id,name,price,pellets,rounds] of [['basic','Basic',599,50,3],['advance','Advance',799,100,5],['combat','Combat',999,150,7],['pro','Pro',1199,200,9]]){
+    assert.deepEqual(field.settings.packages[id],{name,pellets,rounds});
+    assert.deepEqual(field.rates[id],{standard:price,birthday:price,corporate:price});
+  }
+  await request('bookings','POST',{...data,venue:'rr',packageId:'pro'},400);
   await request('login','POST',{password:readFileSync(join(dir,'temporary-password.txt'),'utf8').trim()});
   const draft=await request('settings?venue=ec');
-  draft.rates.rookie.standard=500;
-  draft.settings.packages.rookie.name='Outdoor session';
+  draft.settings.open=false;
+  Object.assign(draft,await request('prices?venue=ec','PUT',draft));
+  assert.equal((await request('prices?venue=ec')).rates,null);
+  await request('bookings','POST',data,409);
+  draft.rates.basic.standard=500;
+  draft.settings.packages.basic.name='Outdoor session';
   assert.equal(draft.settings.map,'https://maps.app.goo.gl/2m2xHZ5UNtN12h9L6?g_st=awb');
   assert.match(draft.settings.address,/Neeladri Road/);
   draft.settings.open=true;
@@ -265,7 +277,7 @@ test('venue publishing, walk-ins, coupon totals, QR holds and manual settlement'
   const availability=()=>request('availability?venue=ec&date='+data.date);
   assert.deepEqual((await availability()).unavailable,[data.slot]);
   await request('bookings','POST',{...data,total:2000},409);
-  await request('bookings','POST',{...data,venue:'rr',requestId:randomUUID()},201);
+  await request('bookings','POST',{...data,venue:'rr',packageId:'rookie',requestId:randomUUID()},201);
   await request('blocks','PUT',{...block,blocked:false});
   await request('bookings','POST',{...data,coupon:'OLD',total:1900},409);
   await request('bookings','POST',{...data,coupon:'SAVE5',total:1},409);
@@ -287,6 +299,7 @@ test('venue publishing, walk-ins, coupon totals, QR holds and manual settlement'
   assert.equal(b.consent,1);
   assert.equal(b.transactionId,payment.transactionId);
   assert.equal(b.packageName,'Outdoor session');
+  await request('bookings','POST',{...data,packageId:'pro',total:4796,requestId:randomUUID(),date:'2099-01-02'},201);
   await request('bookings','PATCH',{ref:b.ref,status:'Cancelled'});
   assert.deepEqual((await availability()).unavailable,[]);
 });

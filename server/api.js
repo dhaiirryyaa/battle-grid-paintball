@@ -1,6 +1,6 @@
 import {mediaStore,streamMedia} from './media.js';
 import {arena, validSettings} from './arena.js';
-import {venues, defaultPackages, couponDiscount, localDate, validDay} from '../src/booking.js';
+import {venues, profieldRates, profieldPackages, defaultPackages, couponDiscount, localDate, validDay} from '../src/booking.js';
 import {TIME_SLOTS,VENUE} from '../src/data/venueData.js';
 import { upiPayment } from './upi.js';
 import { ownerPassword } from './password.js';
@@ -14,10 +14,10 @@ import { initialRates, checkRequest, statuses, slotTime } from '../src/booking.j
 
 const token = () => randomBytes(24).toString('base64url');
 const validPrice = value => Number.isInteger(value) && value > 0 && value <= 100000;
-function cleanRates(input) {
+function cleanRates(input,venue) {
   const rates = {ammo: input?.ammo};
   if (!validPrice(rates.ammo)) return null;
-  for (const [key, modes] of Object.entries(initialRates)) {
+  for (const [key, modes] of Object.entries(venue==='ec'?profieldRates:initialRates)) {
     if (key === 'ammo') continue;
     rates[key] = {};
     for (const mode of Object.keys(modes)) {
@@ -48,7 +48,24 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
   db.prepare('INSERT OR IGNORE INTO prices VALUES(1,?,1)').run(JSON.stringify(initialRates));
   const media=mediaStore(db,dir,config.cloud);
   const ops=arena(db);
-  db.prepare('INSERT OR IGNORE INTO prices VALUES(2,?,1)').run(JSON.stringify(initialRates));
+  const payment=payments(db,config,ops);
+  const upi=upiPayment(db,config,payment);
+  // Replace the old Electronic City placeholder once. Later owner edits stay independent.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const ec=db.prepare("SELECT data FROM settings WHERE venue='ec'").get();
+    const previous=ec?JSON.parse(ec.data):{};
+    if(!previous.packages?.pro){
+      const rr=pricing('rr',true);
+      const settings={...previous,open:true,packages:profieldPackages,posts:previous.posts??[],
+        hours:rr.settings.hours,times:rr.settings.times,address:previous.address||venues.ec.address,
+        map:previous.map||venues.ec.googleMapsUrl};
+      db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').run('ec',JSON.stringify(settings));
+      db.prepare('INSERT INTO prices VALUES(2,?,1) ON CONFLICT(id) DO UPDATE SET rates=excluded.rates,version=version+1')
+        .run(JSON.stringify({...profieldRates,ammo:rr.rates.ammo}));
+    }
+    db.exec('COMMIT');
+  }catch(error){db.exec('ROLLBACK');throw error}
   function pricing(venue='rr',admin=false){
     const {rates,version}=db.prepare('SELECT rates,version FROM prices WHERE id=?').get(venue==='rr'?1:2);
     const row=db.prepare('SELECT data FROM settings WHERE venue=?').get(venue);
@@ -63,8 +80,6 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
     return {venue,media:media.library(venue),settings,rates:admin||settings.open?JSON.parse(rates):null,version,paymentMode:upi.current().upiId?'upi':payment.mode,streaming:!config.cloud};
   }
   const owner=ownerPassword(db,dir);
-  const payment=payments(db,config,ops);
-  const upi=upiPayment(db,config,payment);
   // Hosted functions do not share memory. Store only hashes of session cookies.
   const sessions=new Map(), attempts=config.attempts || new Map();
   const sessionKey=value=>createHash('sha256').update(value||'').digest('hex');
@@ -283,9 +298,9 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
         return result.changes?send(200,{ok:true}):fail(404,'Booking not found');
       }
       if(route==='PUT /api/prices'){
-        const rates=cleanRates(body.rates);
+        const rates=cleanRates(body.rates,location);
         if(!rates||!Number.isInteger(body.version))return fail(400,'Enter whole rupee amounts from 1 to 100,000.');
-        if(body.settings && !validSettings(body.settings))return fail(400,'Check venue details, Maps link, package fields and announcement dates or duplicate codes.');
+        if(body.settings && !validSettings(body.settings,location))return fail(400,'Check venue details, Maps link, package fields and announcement dates or duplicate codes.');
         const result=db.prepare('UPDATE prices SET rates=?,version=version+1 WHERE id=? AND version=?').run(JSON.stringify(rates),location==='rr'?1:2,body.version);
         if(result.changes && body.settings)db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').run(location,JSON.stringify(body.settings));
         return result.changes?send(200,pricing(location,Boolean(body.settings))):fail(409,'Another edit was saved. Reload before editing again.');

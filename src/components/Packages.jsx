@@ -5,7 +5,7 @@ import { PACKAGE_MODES, EXTRA_AMMO_ADDON } from '../data/venueData';
 
 export default function Packages({ onOpenBooking, packages, ammoPrice }) {
   const [mode, setMode] = useState('standard');
-  const [selectedPkgId, setSelectedPkgId] = useState('tactical');
+  const [selectedPkgId, setSelectedPkgId] = useState(packages[1].id);
   const [squadSize, setSquadSize] = useState(8);
   const [extraAmmoPacks, setExtraAmmoPacks] = useState(0);
 
@@ -58,12 +58,12 @@ export default function Packages({ onOpenBooking, packages, ammoPrice }) {
             ))}
           </div>
           <p className="mt-2 font-mono text-[11px] text-slate-400">
-            {PACKAGE_MODES.find((m) => m.id === mode)?.note}
+            {activePkg.rounds ? `Minimum ${minimum[mode]} players` : PACKAGE_MODES.find((m) => m.id === mode)?.note}
           </p>
         </div>
 
         {/* Package Cards */}
-        <div className="grid md:grid-cols-3 gap-6 items-stretch">
+        <div className={packages.length===4?'grid sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch':'grid md:grid-cols-3 gap-6 items-stretch'}>
           {packages.map((pkg) => {
             const price = pkg.pricePerPlayer[mode];
             const isSelected = pkg.id === selectedPkgId;
@@ -99,7 +99,7 @@ export default function Packages({ onOpenBooking, packages, ammoPrice }) {
                   <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase text-white">
                     {pkg.name}
                   </h3>
-                  <p className="text-xs font-mono text-slate-400 mt-1">{pkg.duration}</p>
+                  <p className="text-xs font-mono text-slate-400 mt-1">{pkg.rounds ? pkg.rounds+' rounds' : pkg.duration}</p>
 
                   <div className="mt-5 flex items-baseline gap-1.5">
                     <span className="font-display text-4xl sm:text-5xl font-bold text-white">
@@ -113,7 +113,7 @@ export default function Packages({ onOpenBooking, packages, ammoPrice }) {
                     </p>
                   )}
 
-                  <p className="mt-4 text-sm text-slate-300 leading-relaxed">{pkg.description}</p>
+                  {pkg.description&&<p className="mt-4 text-sm text-slate-300 leading-relaxed">{pkg.description}</p>}
 
                   <ul className="mt-6 space-y-3 border-t border-white/10 pt-5">
                     {pkg.features.map((feat) => (

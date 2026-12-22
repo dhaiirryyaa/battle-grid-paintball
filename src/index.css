@@ -293,7 +293,11 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
 .start-match svg{width:1em;height:1em;stroke-width:3}
 .start-match:hover{filter:brightness(1.15)}
 .loadout-foot{color:#bebebe;font-size:clamp(10px,.8vw,14px);letter-spacing:.06em}
+.loadout-row.profield{grid-template-columns:repeat(4,minmax(0,1fr)) 1.12fr}
+.profield .loadout-choice small+small{margin-top:1px}
 @media(max-width:1100px){
+ .loadout-row.profield{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .profield .start-match{grid-column:1/-1;min-height:58px}
  .rank{display:none}
  .loadout-row{gap:7px}
 }
@@ -304,6 +308,7 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
  .loadout-choice{flex-wrap:wrap}
 }
 @media(max-width:640px){
+ .loadout-row.profield{grid-template-columns:repeat(2,minmax(0,1fr))}
  .arena-site{--gutter:5%}
  .lobby{padding-bottom:20px}
  .lobby .portrait{height:66%}

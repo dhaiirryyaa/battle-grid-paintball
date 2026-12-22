@@ -1,15 +1,15 @@
-import { defaultPackages, venues, validDay, slotTime } from '../src/booking.js';
+import { defaultPackages, profieldPackages, venues, validDay, slotTime } from '../src/booking.js';
 import { TIME_SLOTS } from '../src/data/venueData.js';
 
 const short=(v,max)=>typeof v==='string' && v.trim() && v.length<=max;
-export function validSettings(s){
+export function validSettings(s,venue){
   if(!s || typeof s.open!=='boolean' || typeof s.address!=='string'||(s.open&&!short(s.address,240)) || !short(s.hours,60) ||
      ((s.open||s.map) && (!/^https:\/\/(maps\.app\.goo\.gl|maps\.google\.com|(?:www\.)?google\.com\/maps)\//.test(s.map) ||
      !short(s.map,600))) || !Array.isArray(s.posts) || s.posts.length>16)return false;
   if(!Array.isArray(s.times) || !s.times.length || !s.times.every(t=>TIME_SLOTS.some(slot=>slot.time===t)))return false;
-  for(const id of Object.keys(defaultPackages)){
+  for(const id of Object.keys(venue==='ec'?profieldPackages:defaultPackages)){
     const p=s.packages?.[id];
-    if(!short(p?.name,24)||!short(p.duration,45)||!Number.isInteger(p.pellets)||p.pellets<1||p.pellets>5000)return false;
+    if(!short(p?.name,24)||(venue==='ec'?(!Number.isInteger(p.rounds)||p.rounds<1||p.rounds>100):!short(p.duration,45))||!Number.isInteger(p.pellets)||p.pellets<1||p.pellets>5000)return false;
   }
   const codes=new Set();
   for(const p of s.posts){

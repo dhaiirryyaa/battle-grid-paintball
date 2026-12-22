@@ -1,6 +1,6 @@
 import {galleryItems,defaultBackgrounds} from './media';
 import VenueGate from './components/VenueGate';
-import {venues} from './booking';
+import {venues,profieldPackages} from './booking';
 import { api } from './api';
 import { PACKAGES,VENUE } from './data/venueData';
 import { useState, useEffect } from 'react';
@@ -36,11 +36,16 @@ export default function App() {
       setSites(Object.fromEntries(rows.map(row=>[row.venue,row])));
     }catch{setFailed(true)}
   };
-  const packages = rates && PACKAGES.map(pkg=>{
+  const packages = rates && (venue==='ec' ? Object.keys(profieldPackages).map(id=>{
+    const details=settings.packages[id];
+    return {id,...details,badge:'Profield',pricePerPlayer:rates[id],
+      features:[details.pellets+' paintballs per player','Protective gear included','Safety briefing & referee']};
+  }) : PACKAGES.map(pkg=>{
     const details=settings.packages[pkg.id];
     return {...pkg,...details,features:[details.pellets+' paintballs per player',...pkg.features.slice(1)],pricePerPlayer:rates[pkg.id]};
-  });
+  }));
   function select(id){
+    if(id!==venue)setSelected(id==='ec'?'basic':'rookie');
     choose(id);
     show(sites[id]?.settings.posts.length?'posts':null);
   }
@@ -70,11 +75,11 @@ export default function App() {
         claim={coupon=>{show(null);openBooking({coupon,packageId:selected,squadSize:squad})}}/>}
       <Navbar changeVenue={()=>show('choose')} onOpenBooking={openBooking} />
       <main>
-        <Hero key={venue} media={media} background={background('lobby')} place={place} changeVenue={()=>show('choose')} updates={settings?.posts.length?()=>show('posts'):null} selected={selected} setSelected={setSelected} squad={squad} setSquad={setSquad} failed={failed} refresh={refresh} bookingOpen={bookingOpen||!!gate} onOpenBooking={openBooking} packages={packages} />
+        <Hero key={"hero-"+venue} media={media} background={background('lobby')} place={place} changeVenue={()=>show('choose')} updates={settings?.posts.length?()=>show('posts'):null} selected={selected} setSelected={setSelected} squad={squad} setSquad={setSquad} failed={failed} refresh={refresh} bookingOpen={bookingOpen||!!gate} onOpenBooking={openBooking} packages={packages} />
         <Activities onOpenBooking={openBooking} />
-        {rates ? <Packages key={venue} packages={packages} ammoPrice={rates.ammo} onOpenBooking={openBooking} /> :
+        {rates ? <Packages key={"packages-"+venue} packages={packages} ammoPrice={rates.ammo} onOpenBooking={openBooking} /> :
           <section id="packages" className="p-10 text-center">{settings&&!settings.open ? 'Bookings are paused for this arena.' : failed ? <>Prices unavailable. <button onClick={refresh} className="underline">Retry</button></> : 'Loading packages…'}</section>}
-        <Gallery key={venue} media={media} venueName={place.name} background={background('banner')}/>
+        <Gallery key={"gallery-"+venue} media={media} venueName={place.name} background={background('banner')}/>
         <GearAndSafety outdoor={venue==='ec'} />
         <FAQ outdoor={venue==='ec'} />
         <LocationSection place={place} onOpenBooking={openBooking} />

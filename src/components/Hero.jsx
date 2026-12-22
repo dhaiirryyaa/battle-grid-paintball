@@ -58,15 +58,15 @@ export default function Hero({ media,background,place,changeVenue,updates, booki
         <div className="loadout">
           {place.open===false?<button className="retry-loadout" onClick={changeVenue}>Bookings paused · Change venue</button>:<>
           <div className="loadout-head">
-            <strong><i/> Select loadout</strong>
+            <strong><i/> {place.id==='ec'?'Profield · Outdoor':'Select loadout'}</strong>
             <a href="#packages">Compare packages <ArrowRight size={15}/></a>
           </div>
-          <div className="loadout-row">
+          <div className={place.id==='ec'?'loadout-row profield':'loadout-row'}>
             {!packages && !failed && [1,2,3].map(i=><div className="loadout-skeleton" aria-hidden="true" key={i}/>)}
             {!packages && failed && <button className="retry-loadout" onClick={refresh}>Reload packages</button>}
             {packages?.map((pkg,index)=><button className="loadout-choice" key={pkg.id} aria-pressed={selected===pkg.id} onClick={()=>setSelected(pkg.id)}>
               <span className="rank" aria-hidden="true">{Array.from({length:index+1},(_,i)=><i key={i}/>)}</span>
-              <span><strong>{pkg.name}</strong><small>{pkg.pellets} paintballs</small></span>
+              <span><strong>{pkg.name}</strong><small>{pkg.pellets} paintballs</small>{pkg.rounds&&<small>{pkg.rounds} rounds</small>}</span>
               <b>₹{pkg.pricePerPlayer.standard.toLocaleString('en-IN')}</b>
               {selected===pkg.id && <Check size={13} strokeWidth={4}/>}
             </button>)}

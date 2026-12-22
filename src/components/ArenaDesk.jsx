@@ -119,7 +119,7 @@ function Editor({venue,offers}){
   return <form className="panel" onSubmit={save}><fieldset disabled={busy} onChange={()=>done(false)}>
     {offers?<Announcements posts={s.posts} change={posts=>change({posts})}/>:<>
       <h2>{venues[venue].name} · Venue & pricing</h2>
-      <p>{venues[venue].description}. Review all three packages and rates before opening. Existing bookings keep their original quotes.</p>
+      <p>{venues[venue].description}. Review all packages and rates before opening. Existing bookings keep their original quotes.</p>
       <label className="publish"><input type="checkbox" checked={s.open} onChange={e=>change({open:e.target.checked})}/>Accept online bookings</label>
       <div className="desk-grid">
         {['address','map','hours'].map((field,i)=><label key={field}>{['Street address','Google Maps link','Daily opening hours'][i]}
@@ -132,8 +132,8 @@ function Editor({venue,offers}){
         onClick={()=>change({times:s.times.includes(time)?s.times.filter(t=>t!==time):[...s.times,time]})}>{time}</button>)}</div>
       {!s.times.length&&<p role="alert">Choose at least one start time.</p>}
       {Object.entries(s.packages).map(([id,pkg])=><div className="desk-grid campaign" key={id}>
-        {['name','pellets','duration'].map((key,i)=><label key={key}>{['Package name','Paintballs','Duration'][i]}
-          <input required {...(i===1?{...amount,max:5000}:{maxLength:i===0?24:45})} value={pkg[key]} onChange={e=>change({packages:{...s.packages,[id]:{...pkg,[key]:i===1?Number(e.target.value):e.target.value}}})}/>
+        {['name','pellets',venue==='ec'?'rounds':'duration'].map((key,i)=><label key={key}>{['Package name','Paintballs',venue==='ec'?'Rounds':'Duration'][i]}
+          <input required {...(i===1||key==='rounds'?{...amount,max:i===1?5000:100}:{maxLength:i===0?24:45})} value={pkg[key]} onChange={e=>change({packages:{...s.packages,[id]:{...pkg,[key]:i===1||key==='rounds'?Number(e.target.value):e.target.value}}})}/>
         </label>)}
         {PACKAGE_MODES.map(m=><label key={m.id}>{m.label} ₹ / player
           <input {...amount} value={rates[id][m.id]} onChange={e=>update({rates:{...rates,[id]:{...rates[id],[m.id]:Number(e.target.value)}}})}/>

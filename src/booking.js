@@ -24,7 +24,7 @@ export function checkRequest(data, now = new Date()) {
   if (typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       !Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date ||
       !TIME_SLOTS.some(s=>s.time===slot)||slotTime(date,slot)<=now.getTime()) return 'Select a future date and time in Bengaluru.';
-  if (!PACKAGES.some(p=>p.id===packageId)||typeof occasion!=='string'||!Object.hasOwn(minimum,occasion)||
+  if ((typeof packageId!=='string'||!Object.hasOwn(data.venue==='ec'?profieldPackages:defaultPackages,packageId))||typeof occasion!=='string'||!Object.hasOwn(minimum,occasion)||
       !Number.isInteger(squadSize)||squadSize<minimum[occasion]||squadSize>50 ||
       !Number.isInteger(extraAmmoPacks)||extraAmmoPacks<0||extraAmmoPacks>4) return 'Check package, group size and extra ammo.';
 }
@@ -32,12 +32,22 @@ export function checkRequest(data, now = new Date()) {
 export const venues = {
   rr: {name:'RR Nagar', description:'Fully enclosed tactical arena'},
   ec: {
-    name:'Electronic City', description:'12,000 sq ft outdoor paintball field',
+    name:'Electronic City', description:'Profield · 12,000 sq ft open-air paintball field',
     address:'RJJW+99M, Neeladri Road, opposite Sainik Nagar, Electronic City Phase I, Bengaluru, Karnataka 560105',
     googleMapsUrl:'https://maps.app.goo.gl/2m2xHZ5UNtN12h9L6?g_st=awb'
   }
 };
 export const defaultPackages = Object.fromEntries(PACKAGES.map(({id,name,pellets,duration})=>[id,{name,pellets,duration}]));
+export const profieldPackages = {
+  basic:{name:'Basic',pellets:50,rounds:3},
+  advance:{name:'Advance',pellets:100,rounds:5},
+  combat:{name:'Combat',pellets:150,rounds:7},
+  pro:{name:'Pro',pellets:200,rounds:9}
+};
+const flatRate=price=>({standard:price,birthday:price,corporate:price});
+export const profieldRates={
+  basic:flatRate(599),advance:flatRate(799),combat:flatRate(999),pro:flatRate(1199),ammo:initialRates.ammo
+};
 export const couponDiscount = (total,percent)=>Math.min(total-1,Math.round(total*percent/100));
 export const validDay = day => typeof day==='string' && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
   Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day;
