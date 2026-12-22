@@ -19,9 +19,17 @@ Use Node 24 or newer. Run `npm ci`, then `npm run dev`. The server creates the S
 
 Run `npm test` and `npm run build`. Serve with `NODE_ENV=production npm start` behind HTTPS with the original Host header preserved. Use one Node process with a private persistent volume for BATTLE_GRID_DATA, outside any web root. The default listener is 127.0.0.1 on port 3000. Set HOST and PORT to suit the host. Set per-client request limits at the proxy. Keep database backups access-controlled and agree on a retention period for guest data. Only the venue operator should receive the production password. Do not deploy the development server or the static dist directory alone.
 
+## Media
+
+Choose Media, then the venue. Add a JPEG, PNG or WebP up to 10 MB or an MP4 up to 60 MB. Use H.264 MP4 for browser playback. For videos, pause on the desired preview frame. Give the upload a title and category and publish it. The gallery supports 100 uploads per venue. Choose homepage and gallery background videos from the library. Removing a selected video restores the default background.
+
+Uploaded files are public through the website once published. Only upload material you have permission to share. Original gallery entries can be hidden and restored. Deleting an upload removes its library entry and requests file deletion after the update commits. Cached files may remain visible for up to five minutes. The hosted app uses the existing private Blob store. Local uploads live in the media subdirectory of BATTLE_GRID_DATA.
+
 ## Direct UPI payments
 
-The default recipient is BattleGridPaintball at whydhairya@fam. Verify the recipient in a UPI app before sharing the site. Set BATTLE_GRID_UPI_ID and BATTLE_GRID_UPI_NAME together on the server to change them, then restart the server. Previously saved QR images still point to their original recipient.
+The default recipient is BattleGridPaintball at whydhairya@fam. Verify the recipient in a UPI app before sharing the site. In Payments, edit the UPI ID and payee, verify the destination, enter the current owner password and save. Saved settings override server defaults for both venues. Existing payment windows keep their original details until expiry. Previously saved QR images still point to their original recipient.
+
+An optional reusable HTTPS link appears alongside direct UPI. Use only your provider's public checkout URL, never a secret key. If the provider supports them, {amount} and {ref} insert the full rupee amount and booking reference. Verify the final amount and reference manually. An external link does not report a successful payment to the site. Clear the URL and save to remove the option.
 
 After submitting a request, guests select Show UPI QR. Returning guests can use Pay for booking with their reference and phone number. The QR and mobile link include the full saved quote in INR. The receiving app or bank can impose its own limits. No payment is verified automatically.
 
@@ -29,7 +37,7 @@ Check the actual incoming credit and transaction ID against the guest and full q
 
 ## Optional Razorpay fallback
 
-Set BATTLE_GRID_UPI_ID to an empty string to use Razorpay for new requests instead. Existing Razorpay links stay on their previous payment flow.
+If the dashboard has no saved payment override, set BATTLE_GRID_UPI_ID to an empty string to use Razorpay for new requests instead. Existing Razorpay links stay on their previous payment flow.
 
 Use the arena owner’s Razorpay account. Start with test keys. Set these server environment variables or create a private file named razorpay.env inside BATTLE_GRID_DATA (default ~/.battle-grid). Restrict file permissions to the server user with chmod 600. Keep keys outside the repository, browser and chat.
 

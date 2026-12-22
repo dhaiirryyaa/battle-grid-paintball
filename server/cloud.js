@@ -1,3 +1,4 @@
+import {streamMedia} from './media.js';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,6 +36,13 @@ export async function serve(req,res,store){
       if(!etag || !bytes.length)throw Error('Storage not initialized');
       await writeFile(file,bytes,{mode:0o600});
       const api=createApi(dir,config);
+      if(req.method==='GET'&&req.url.startsWith('/api/arena-files/')){
+        const file=req.url.split('?')[0].slice('/api/arena-files/'.length);
+        const published=api.media.published(file);
+        api.close();
+        if(!published){res.statusCode=404;return res.end('{}')}
+        return await streamMedia(req,res,file);
+      }
       const input=Object.assign(Readable.from(chunks),{url:req.url,method:req.method,headers:req.headers,socket:{encrypted:true}});
       const headers={};
       const output={setHeader(k,v){headers[k]=v},end(data){this.data=data}};
@@ -42,6 +50,8 @@ export async function serve(req,res,store){
       if(req.method!=='GET' && output.statusCode<300){
         const updated=await readFile(file);
         if(!updated.equals(bytes) && !await store.save(updated,etag))continue;
+        // Never remove old files until the published library has committed.
+        await api.media.cleanup().catch(()=>console.warn('Media cleanup failed'));
       }
       for(const [key,value] of Object.entries(headers))res.setHeader(key,value);
       res.statusCode=output.statusCode;

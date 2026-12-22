@@ -309,3 +309,74 @@ test('dashboard retries interrupted reads, never retries saves or authentication
   await assert.rejects(api('prices','PUT',{}),/whether the change was saved/);
   assert.equal(fetch.mock.callCount(),5);
 });
+
+test('owner media lifecycle, protected checkout settings and payment window consistency',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'arena-content-'));
+  let api=createApi(dir,{upiId:'original@upi',payee:'Original'});
+  const server=createServer((req,res)=>api(req,res));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>{server.close();api.close();rmSync(dir,{recursive:true,force:true})});
+  const host='http://127.0.0.1:'+server.address().port;
+  let cookie='';
+  async function request(path,method='GET',data,status=200){
+    const res=await fetch(host+'/api/'+path,{method,headers:{cookie,'content-type':'application/json'},body:JSON.stringify(data)});
+    const value=await res.json();
+    assert.equal(res.status,status,JSON.stringify(value));
+    cookie=res.headers.get('set-cookie')?.split(';')[0]||cookie;
+    return value;
+  }
+  await request('media-ticket','POST',{type:'image/jpeg'},401);
+  await request('media','PUT',{},401);
+  await request('checkout-settings','GET',undefined,401);
+  await request('checkout-settings','PUT',{},401);
+  const password=readFileSync(join(dir,'temporary-password.txt'),'utf8').trim();
+  await request('login','POST',{password});
+  await request('media-ticket','POST',{type:'text/html'},400);
+  const upload=async(type,path)=>{
+    const {file}=await request('media-ticket','POST',{type});
+    const response=await fetch(host+'/api/arena-files/'+file,{method:'PUT',headers:{cookie,'content-type':type},body:readFileSync(path)});
+    assert.equal(response.status,201);
+    assert.equal((await fetch(host+'/api/arena-files/'+file)).status,404);
+    return file;
+  };
+  const jpg=()=>upload('image/jpeg','public/images/bg-cover.jpg');
+  const image=await jpg();
+  const details={action:'add',version:0,file:image,title:'New photo',category:'Action'};
+  const first=await request('media','PUT',details);
+  assert.equal((await request('prices')).media.items[0].title,'New photo');
+  assert.equal((await request('media?venue=ec')).items.length,0);
+  await request('media','PUT',details,409);
+  await request('media','PUT',{...details,version:1,file:'../arena.sqlite'},400);
+  const second=await request('media','PUT',{...details,version:1,action:'replace',id:first.items[0].id,
+    file:await upload('video/mp4','public/videos/squad.mp4'),poster:await jpg()});
+  const video=second.items[0];
+  assert.equal((await fetch(host+first.items[0].imageUrl)).status,404);
+  const segment=await fetch(host+video.video,{headers:{Range:'bytes=0-31'}});
+  assert.equal(segment.status,206);
+  assert.equal((await segment.arrayBuffer()).byteLength,32);
+  const bg=await request('media','PUT',{version:2,action:'background',target:'lobby',id:video.id});
+  assert.equal(bg.lobby,video.id);
+  const removed=await request('media','PUT',{version:3,action:'delete',id:video.id});
+  assert.equal(removed.lobby,null);
+  assert.equal((await fetch(host+video.video)).status,404);
+  assert.equal((await request('media','PUT',{version:4,action:'delete',id:'photo-cover'})).removed.length,1);
+  assert.equal((await request('media','PUT',{version:5,action:'restore'})).removed.length,0);
+  const booking={name:'Example',phone:'9000000000',date:'2099-01-01',slot:'05:00 PM',packageId:'rookie',occasion:'standard',squadSize:4,extraAmmoPacks:0,notes:'',total:2396,requestId:randomUUID()};
+  const invoice=async({ref})=>(await request('guest-payment','POST',{ref,phone:booking.phone})).upi;
+  const before=await request('bookings','POST',booking,201);
+  assert.equal((await invoice(before)).id,'original@upi');
+  const updates={version:0,upiId:'new@upi',payee:'New',url:'https://example.org/pay?amount={amount}&ref={ref}',password};
+  await request('checkout-settings','PUT',{...updates,password:'wrong'},403);
+  await request('checkout-settings','PUT',{...updates,url:'javascript:alert(1)'},400);
+  await request('checkout-settings','PUT',{...updates,upiId:'bad'},400);
+  const saved=await request('checkout-settings','PUT',updates);
+  assert.equal(saved.password,undefined);
+  await request('checkout-settings','PUT',updates,409);
+  assert.equal((await invoice(before)).id,'original@upi');
+  api.close();api=createApi(dir,{upiId:'original@upi',payee:'Original'});
+  const after=await request('bookings','POST',{...booking,slot:'02:00 PM',requestId:randomUUID()},201);
+  const bill=await invoice(after);
+  assert.equal(bill.id,'new@upi');
+  assert.equal(new URL(bill.uri).searchParams.get('am'),'2396.00');
+  assert.equal(bill.url,'https://example.org/pay?amount=2396.00&ref='+after.ref);
+});

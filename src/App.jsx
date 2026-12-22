@@ -1,3 +1,4 @@
+import {galleryItems,defaultBackgrounds} from './media';
 import VenueGate from './components/VenueGate';
 import {venues} from './booking';
 import { api } from './api';
@@ -20,6 +21,9 @@ export default function App() {
   const [gate,show]=useState('choose');
   const data=sites[venue];
   const {rates,settings,paymentMode}=data||{};
+  const library=data?.media;
+  const media=galleryItems(library);
+  const background=key=>media.find(item=>item.id===library?.[key]&&item.video)||defaultBackgrounds[key];
   const place={open:settings?.open,...VENUE,...venues[venue],id:venue,area:venues[venue].name+', Bengaluru',
     address:settings?.address||VENUE.address,googleMapsUrl:settings?.map||VENUE.googleMapsUrl,hours:settings?.hours||VENUE.hours};
   const [failed,setFailed]=useState(false);
@@ -66,11 +70,11 @@ export default function App() {
         claim={coupon=>{show(null);openBooking({coupon,packageId:selected,squadSize:squad})}}/>}
       <Navbar changeVenue={()=>show('choose')} onOpenBooking={openBooking} />
       <main>
-        <Hero place={place} changeVenue={()=>show('choose')} updates={settings?.posts.length?()=>show('posts'):null} selected={selected} setSelected={setSelected} squad={squad} setSquad={setSquad} failed={failed} refresh={refresh} bookingOpen={bookingOpen||!!gate} onOpenBooking={openBooking} packages={packages} />
+        <Hero key={venue} media={media} background={background('lobby')} place={place} changeVenue={()=>show('choose')} updates={settings?.posts.length?()=>show('posts'):null} selected={selected} setSelected={setSelected} squad={squad} setSquad={setSquad} failed={failed} refresh={refresh} bookingOpen={bookingOpen||!!gate} onOpenBooking={openBooking} packages={packages} />
         <Activities onOpenBooking={openBooking} />
         {rates ? <Packages key={venue} packages={packages} ammoPrice={rates.ammo} onOpenBooking={openBooking} /> :
           <section id="packages" className="p-10 text-center">{settings&&!settings.open ? 'Bookings are paused for this arena.' : failed ? <>Prices unavailable. <button onClick={refresh} className="underline">Retry</button></> : 'Loading packages…'}</section>}
-        <Gallery />
+        <Gallery key={venue} media={media} venueName={place.name} background={background('banner')}/>
         <GearAndSafety outdoor={venue==='ec'} />
         <FAQ outdoor={venue==='ec'} />
         <LocationSection place={place} onOpenBooking={openBooking} />

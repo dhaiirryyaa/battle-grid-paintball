@@ -2,25 +2,11 @@ import { useState } from 'react';
 import { Crosshair, Maximize2, Camera, Play } from 'lucide-react';
 import GalleryBanner from './GalleryBanner';
 import PhotoViewer from './PhotoViewer';
-import { GALLERY_ITEMS } from '../data/venueData';
-
-const clips = [
-  ['rush','Break from cover','0:03'],
-  ['cover','Holding the line','0:27'],
-  ['field','Inside the arena','0:31'],
-  ['flank','On the flank','0:35'],
-  ['reset','Between rounds','0:07',true],
-  ['squad','Squad roll call','0:02',true],
-].map(([id,title,stat,wide])=>({id,title,stat,wide,category:'Videos',video:'/videos/'+id+'.mp4',imageUrl:'/videos/'+id+'.jpg'}));
-const gearUp = {
-  id: 'gear-up', title: 'Gear Up', stat: '0:11', category: 'Gear',
-  video: '/videos/gear-up.mp4', imageUrl: '/videos/gear-up.jpg',
-};
-const media=[...clips,gearUp,...GALLERY_ITEMS];
 const CATEGORIES = ['Videos','Instagram', 'All', 'Arena', 'Action', 'Gear', 'Squads'];
 
-export default function Gallery() {
-  const [filter, setFilter] = useState('Videos');
+export default function Gallery({media,background,venueName}) {
+  const [chosen, setFilter] = useState(null);
+  const filter=chosen || (media[0]?.uploaded || !media.some(item=>item.video)?'All':'Videos');
   const [lightboxIdx, setLightboxIdx] = useState(null);
 
   const visibleItems = media.filter((item) => {
@@ -31,7 +17,7 @@ export default function Gallery() {
 
   return (
     <section id="gallery" className="relative pb-20 bg-[#0c0c0c] border-t border-white/5">
-      <GalleryBanner viewerOpen={lightboxIdx!==null}/>
+      <GalleryBanner key={background.video} background={background} venueName={venueName} viewerOpen={lightboxIdx!==null}/>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap gap-2 my-7">
             {CATEGORIES.map((cat) => (
@@ -51,9 +37,10 @@ export default function Gallery() {
               </button>
             ))}
         </div>
+        {!visibleItems.length && <p className="text-zinc-400 py-6">No items in this category yet.</p>}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {visibleItems.map((item, idx) => item.video ? (
-            <button key={item.id} className={'clip-card '+(item.wide?'wide':'')+(filter==='Gear'?' col-span-2 sm:col-span-1 aspect-[4/5]!':'')} aria-label={'Play '+item.title} onClick={()=>setLightboxIdx(idx)}>
+            <button key={item.id} className={'clip-card '+(item.wide?'wide':'')+(filter==='Gear'?' col-span-2 sm:col-span-1 aspect-[4/5]!':'')} aria-label={'Play '+item.title} onClick={()=>setLightboxIdx({idx,items:visibleItems})}>
               <img loading="lazy" src={item.imageUrl} alt=""/>
               <span><Play fill="currentColor" size={16}/></span>
               <small>{item.stat}</small>
@@ -61,8 +48,8 @@ export default function Gallery() {
             </button>
           ) : (
             <button
-              key={item.id} data-photo={item.source ? "original" : "concept"}
-              onClick={() => setLightboxIdx(idx)}
+              key={item.id} data-photo={item.source||item.uploaded ? "original" : "concept"}
+              onClick={() => setLightboxIdx({idx,items:visibleItems})}
               className="col-span-2 sm:col-span-1 cursor-pointer group relative text-left aspect-[4/5] rounded-sm overflow-hidden border border-white/10 hover:border-[#ef2530]/60 transition-all duration-300 clip-tactical-sm focus:outline-none focus:ring-2 focus:ring-[#ff444d]"
             >
               {item.imageUrl ? (
@@ -95,7 +82,7 @@ export default function Gallery() {
                   className="font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-1 bg-black/60 backdrop-blur-sm border border-white/10"
                   style={{ color: item.accent }}
                 >
-                  {item.source ? item.tag : 'AI · '+item.tag}
+                  {item.source||item.uploaded ? item.tag : 'AI · '+item.tag}
                 </span>
                 <span className="w-8 h-8 rounded bg-black/50 backdrop-blur-sm border border-white/10 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
                   <Maximize2 className="w-3.5 h-3.5" />
@@ -123,7 +110,7 @@ export default function Gallery() {
         </div>
       </div>
 
-      {lightboxIdx !== null && <PhotoViewer items={visibleItems} initial={lightboxIdx} onClose={()=>setLightboxIdx(null)}/>}
+      {lightboxIdx !== null && <PhotoViewer items={lightboxIdx.items} initial={lightboxIdx.idx} onClose={()=>setLightboxIdx(null)}/>}
     </section>
   );
 }

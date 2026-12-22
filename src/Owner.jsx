@@ -1,3 +1,4 @@
+import {MediaDesk,PaymentDesk} from './components/ContentDesk';
 import ArenaDesk from './components/ArenaDesk';
 import BookingAlerts from './components/BookingAlerts';
 import { useState, useEffect } from 'react';
@@ -11,17 +12,18 @@ const money = value => '₹'+value.toLocaleString('en-IN');
 
 function Payment({booking:b,busy,pay}){
   const [copied,setCopied]=useState(false);
-  const {mode,state,url,id}=b.payment;
+  const {mode,state,url,id,destination}=b.payment;
   if(!mode)return null;
   if(mode==='upi')return <div className="pay-row">
-    <strong>Direct UPI · {money(b.total)}</strong>
+    <strong>{destination?.url?'UPI / payment link':'Direct UPI'} · {money(b.total)}</strong>
+    {destination&&<small>{destination.upiId} {destination.url&&' · '+new URL(destination.url).hostname}</small>}
     {state==='paid'?<>
       <span>Received · Verified manually</span>
       {b.status==='Cancelled' && <span>Verify and refund any amount still due via UPI.</span>}
     </>:<>
       <span>Unverified</span>
       <button type="button" disabled={busy} onClick={()=>{
-        const id=window.prompt('Check the full '+money(b.total)+' credit for '+b.ref+' in your bank app. Enter its 12-digit UPI reference to record payment and confirm the slot. A conflicting or cancelled slot requires a refund.');
+        const id=window.prompt('Check the full '+money(b.total)+' credit for '+b.ref+' in your bank app. Enter its '+(destination?.url?'payment reference':'12-digit UPI reference')+' to record payment and confirm the slot. A conflicting or cancelled slot requires a refund.');
         if(id)pay(b.ref,'received',id);
       }}>Mark received</button>
     </>}
@@ -205,7 +207,7 @@ export default function Owner(){
       <div className="tabs">
         <button aria-pressed={tab==='Bookings'} onClick={()=>setTab('Bookings')}><CalendarDays size={18}/> Bookings</button>
         <button aria-pressed={tab==='Pricing'} onClick={()=>setTab('Pricing')}><Tags size={18}/> Pricing</button>
-        {['Walk-ins','Offers & events'].map(name=><button key={name} aria-pressed={tab===name} onClick={()=>setTab(name)}>{name}</button>)}
+        {['Walk-ins','Offers & events','Media','Payments'].map(name=><button key={name} aria-pressed={tab===name} onClick={()=>setTab(name)}>{name}</button>)}
         <button aria-pressed={tab==='Password'} onClick={()=>setTab('Password')}><LockKeyhole size={18}/> Password</button>
         {tab==='Bookings' && <button aria-label="Refresh bookings" disabled={busy} onClick={()=>run(load)}><RefreshCw size={17}/></button>}
       </div>
@@ -216,7 +218,7 @@ export default function Owner(){
         await api('password','PUT',data);
         setTemporary(false);
         return true;
-      })}/>:tab!=='Bookings'?<ArenaDesk tab={tab}/>:<Requests key={reviewId} pay={pay} bookings={bookings} update={update} busy={busy}/>}
+      })}/>:tab==='Media'?<MediaDesk/>:tab==='Payments'?<PaymentDesk/>:tab!=='Bookings'?<ArenaDesk tab={tab}/>:<Requests key={reviewId} pay={pay} bookings={bookings} update={update} busy={busy}/>}
     </>}
   </div></div>;
 }

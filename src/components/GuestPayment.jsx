@@ -52,6 +52,7 @@ export default function GuestPayment({booking,busy,setBusy,paymentMode}){
       <QRCodeSVG value={upi.uri} size={240} marginSize={4} level="M" className="mx-auto max-w-full h-auto" title={'UPI payment of ₹'+total+' to '+upi.id}/>
       <div><strong>{upi.name}</strong><p className="font-mono text-sm">{upi.id}</p></div>
       <a href={upi.uri} className="block bg-[#cd1320] rounded py-3 text-white font-semibold">Pay ₹{total.toLocaleString('en-IN')} in UPI app</a>
+      {upi.url&&<a className="block border border-white/25 rounded p-3 break-all" href={upi.url} target="_blank" rel="noopener noreferrer">Or pay via {new URL(upi.url).hostname} ↗</a>}
       <p className="text-sm text-zinc-300">Verify the recipient and full amount in your app. Keep your transaction ID. The arena will verify payment manually. If you already paid, don’t pay again.</p>
       <div className="text-left"><RefundNotice/></div>
     </div>;

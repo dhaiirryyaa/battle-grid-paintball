@@ -3,9 +3,9 @@ import { ArrowRight, Crosshair, Images, Play, MapPin, ChevronsRight, Check, Minu
 
 import Portrait from './Portrait';
 import PhotoViewer from './PhotoViewer';
-import { GALLERY_ITEMS } from '../data/venueData';
 
-const photos=GALLERY_ITEMS.filter(item=>item.source);
+
+
 const cards = [
   ['Explore the arena', 'gallery', 'bg-squads.jpg'],
   ['Choose your game', 'activities', 'bg-cover.jpg'],
@@ -22,8 +22,9 @@ function ArenaHours(){
   return <span className="arena-hours" data-open={open}><i/>{open?'Open until 10 PM':'Opens at 8 AM'}</span>;
 }
 
-export default function Hero({ place,changeVenue,updates, bookingOpen, packages, onOpenBooking, selected,setSelected,squad,setSquad,failed,refresh }) {
+export default function Hero({ media,background,place,changeVenue,updates, bookingOpen, packages, onOpenBooking, selected,setSelected,squad,setSquad,failed,refresh }) {
 
+  const photos=media.filter(item=>!item.video&&(item.uploaded||item.source));
   const choice=packages?.find(pkg=>pkg.id===selected);
   const amount=choice?.pricePerPlayer.standard*squad;
   const [showPhotos,setShowPhotos]=useState(false);
@@ -40,7 +41,7 @@ export default function Hero({ place,changeVenue,updates, bookingOpen, packages,
   return (
     <>
       <section className="lobby">
-        <Portrait obscured={showPhotos || bookingOpen}/>
+        <Portrait key={background.video} background={background} obscured={showPhotos || bookingOpen}/>
         <div className="lobby-title">
           <div className="arena-meta"><button onClick={changeVenue} title="Change venue"><MapPin size={16}/> {place.name} ⌄</button>
           {place.hours==='8:00 AM – 10:00 PM'?<ArenaHours/>:<span className="arena-hours">{place.hours}</span>}</div>
@@ -51,7 +52,7 @@ export default function Hero({ place,changeVenue,updates, bookingOpen, packages,
           {updates && <button onClick={updates} className="mx-auto block mt-5 cursor-pointer text-sm font-bold text-red-400">Offers & events ↗</button>}
           <div className="lobby-links">
             <a href="#gallery"><Play size={16} fill="currentColor"/> Arena videos</a>
-            <button onClick={()=>setShowPhotos(true)}><Images size={18}/> Photos</button>
+            {photos.length>0 && <button onClick={()=>setShowPhotos(photos)}><Images size={18}/> Photos</button>}
           </div>
         </div>
         <div className="loadout">
@@ -85,7 +86,7 @@ export default function Hero({ place,changeVenue,updates, bookingOpen, packages,
           </div>
           </>}
         </div>
-        {showPhotos && <PhotoViewer items={photos} initial={0} onClose={()=>setShowPhotos(false)}/>}
+        {showPhotos && <PhotoViewer items={showPhotos} initial={0} onClose={()=>setShowPhotos(false)}/>}
       </section>
       <section className="story" id="about">
         <div className="intro">

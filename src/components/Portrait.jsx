@@ -24,7 +24,7 @@ function paintShape(seed) {
   return {path:'M'+ring[0].join(' ')+path+'Z',drops};
 }
 
-export default function Portrait({obscured}){
+export default function Portrait({obscured,background}){
   const video=useRef(null);
   const [paused,setPaused]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(()=>{
@@ -63,8 +63,8 @@ export default function Portrait({obscured}){
   return (
     <>
     <button className="portrait" aria-label="Fire a virtual paintball at the arena" onClick={fire}>
-      <video ref={video} muted playsInline loop preload="none" poster="/videos/lobby-field.jpg"
-        src="/videos/lobby-field.mp4" aria-hidden="true"/>
+      <video ref={video} muted playsInline loop preload="none" poster={background.imageUrl}
+        src={background.video} aria-hidden="true"/>
       <span className="sparks" aria-hidden="true">
         {Array.from({length:32},(_,i)=><i key={i} style={{
           left:((i*73)%97)+'%',bottom:((i*47)%64)+'%',

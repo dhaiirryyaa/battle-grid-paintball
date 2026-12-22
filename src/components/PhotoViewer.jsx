@@ -25,7 +25,7 @@ export default function PhotoViewer({items, initial, onClose}){
       if(e.key==='ArrowRight')move(1);
     }}>
     <div className="viewer-bar">
-      <span>Battle Grid <b>/</b> {item.video?'Arena videos':item.source?'Arena photos':'AI illustrations'}</span>
+      <span>Battle Grid <b>/</b> {item.video?'Arena videos':(item.source||item.uploaded)?'Arena photos':'AI illustrations'}</span>
       <button aria-label="Close lightbox" onClick={onClose}><X/></button>
     </div>
     <div className="viewer-photo"

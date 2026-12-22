@@ -5,7 +5,7 @@ import {TIME_SLOTS,PACKAGE_MODES} from '../data/venueData';
 import {api} from '../api';
 
 // Reconnect only failed reads. A focus change must never replace an edited draft.
-function useVenueData(path){
+export function useVenueData(path){
   const [data,set]=useState(null);
   const [error,fail]=useState('');
   const [revision,retry]=useState(0);
