@@ -48,6 +48,8 @@ const flatRate=price=>({standard:price,birthday:price,corporate:price});
 export const profieldRates={
   basic:flatRate(599),advance:flatRate(799),combat:flatRate(999),pro:flatRate(1199),ammo:initialRates.ammo
 };
+export const saleRate=(rate,mode)=>rate.sale?.[mode]??rate[mode];
+export const effectiveRates=rate=>Object.fromEntries(Object.keys(minimum).map(mode=>[mode,saleRate(rate,mode)]));
 export const couponDiscount = (total,percent)=>Math.min(total-1,Math.round(total*percent/100));
 export const validDay = day => typeof day==='string' && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
   Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day;

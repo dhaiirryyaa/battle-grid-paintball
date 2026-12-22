@@ -101,7 +101,8 @@ export default function Packages({ onOpenBooking, packages, ammoPrice }) {
                   </h3>
                   <p className="text-xs font-mono text-slate-400 mt-1">{pkg.rounds ? pkg.rounds+' rounds' : pkg.duration}</p>
 
-                  <div className="mt-5 flex items-baseline gap-1.5">
+                  <div className="mt-5 flex flex-wrap items-baseline gap-1.5">
+                    {pkg.originalPrice?.[mode]>price&&<del className="text-slate-400 text-lg">₹{pkg.originalPrice[mode]}</del>}
                     <span className="font-display text-4xl sm:text-5xl font-bold text-white">
                       ₹{price}
                     </span>

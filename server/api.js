@@ -1,6 +1,6 @@
 import {mediaStore,streamMedia} from './media.js';
 import {arena, validSettings} from './arena.js';
-import {venues, profieldRates, profieldPackages, defaultPackages, couponDiscount, localDate, validDay} from '../src/booking.js';
+import {venues, profieldRates, profieldPackages, defaultPackages, saleRate, couponDiscount, localDate, validDay} from '../src/booking.js';
 import {TIME_SLOTS,VENUE} from '../src/data/venueData.js';
 import { upiPayment } from './upi.js';
 import { ownerPassword } from './password.js';
@@ -24,6 +24,11 @@ function cleanRates(input,venue) {
       const value = input[key]?.[mode];
       if (!validPrice(value)) return null;
       rates[key][mode] = value;
+      const sale=input[key]?.sale?.[mode];
+      if(sale!=null){
+        if(!validPrice(sale)||sale>=value)return null;
+        (rates[key].sale??={})[mode]=sale;
+      }
     }
   }
   return rates;
@@ -193,7 +198,7 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
         const code=coupon.trim().toUpperCase();
         const offer=settings.posts.find(p=>p.kind==='Offer'&&p.code===code);
         if(code&&!offer)return fail(409,'Coupon invalid or expired. Remove it or enter a current code.');
-        const base=rates[packageId][occasion];
+        const base=saleRate(rates[packageId],occasion);
         const subtotal=(base+extraAmmoPacks*rates.ammo)*squadSize;
         const discount=couponDiscount(subtotal,offer?.percent||0);
         const total=subtotal-discount;
@@ -299,7 +304,7 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
       }
       if(route==='PUT /api/prices'){
         const rates=cleanRates(body.rates,location);
-        if(!rates||!Number.isInteger(body.version))return fail(400,'Enter whole rupee amounts from 1 to 100,000.');
+        if(!rates||!Number.isInteger(body.version))return fail(400,'Enter whole rupee amounts from 1 to 100,000. Sale prices must be lower than original prices.');
         if(body.settings && !validSettings(body.settings,location))return fail(400,'Check venue details, Maps link, package fields and announcement dates or duplicate codes.');
         const result=db.prepare('UPDATE prices SET rates=?,version=version+1 WHERE id=? AND version=?').run(JSON.stringify(rates),location==='rr'?1:2,body.version);
         if(result.changes && body.settings)db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').run(location,JSON.stringify(body.settings));

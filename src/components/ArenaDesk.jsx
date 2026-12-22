@@ -72,7 +72,7 @@ function WalkIns({venue}){
   </section>
 }
 
-function Announcements({posts,change}){
+function Announcements({posts,change,remove}){
   const edit=(i,values)=>change(posts.map((p,j)=>j===i?{...p,...values}:p));
   return <>
     <h2>Offers & events</h2>
@@ -89,7 +89,7 @@ function Announcements({posts,change}){
           {p.kind==='Offer'&&<>{field('code','Coupon code',{pattern:'[A-Z0-9_\\-]{3,24}',placeholder:'SQUAD5'})}{field('percent','Discount %',{type:'number',min:1,max:99})}</>}
         </div>
         <div className="tools"><button type="button" aria-pressed={p.active} onClick={()=>edit(i,{active:!p.active})}>{p.active?'Active':'Paused'}</button>
-        <button type="button" onClick={()=>change(posts.filter((_,j)=>j!==i))}><Trash2 size={15}/>Remove</button></div>
+        <button type="button" onClick={()=>remove(i)}><Trash2 size={15}/>Remove</button></div>
       </div>
     })}
     <button type="button" disabled={posts.length>=16} onClick={()=>change([...posts,{kind:'Offer',title:'',text:'',start:localDate(),end:localDate(),active:true,code:'',percent:5}])}><Plus size={16}/>Add announcement</button>
@@ -107,19 +107,30 @@ function Editor({venue,offers}){
   const {settings:s,rates}=draft;
   const update=patch=>{fail('');done(false);set({...draft,...patch})};
   const change=patch=>update({settings:{...s,...patch}});
-  async function save(e){
-    e.preventDefault();wait(true);fail('');
+  async function persist(next){
+    wait(true);fail('');
+    done(false);
     try{
-      set(await api('prices?venue='+venue,'PUT',draft));
+      set(await api('prices?venue='+venue,'PUT',next));
       done(true);
     }catch(e){fail(e.message)}
     finally{wait(false)}
   }
+  function save(e){
+    e.preventDefault();
+    persist(draft);
+  }
+  function remove(i){
+    const next={...draft,settings:{...s,posts:s.posts.filter((_,j)=>j!==i)}};
+    set(next);
+    // A removal is published immediately, so leaving the tab cannot restore it.
+    persist(next);
+  }
   const amount={type:'number',min:1,max:100000,required:true};
   return <form className="panel" onSubmit={save}><fieldset disabled={busy} onChange={()=>done(false)}>
-    {offers?<Announcements posts={s.posts} change={posts=>change({posts})}/>:<>
+    {offers?<Announcements posts={s.posts} change={posts=>change({posts})} remove={remove}/>:<>
       <h2>{venues[venue].name} · Venue & pricing</h2>
-      <p>{venues[venue].description}. Review all packages and rates before opening. Existing bookings keep their original quotes.</p>
+      <p>{venues[venue].description}. Review all packages and rates before opening. Enter an optional sale price below the original price. Clear it to end the sale. Existing bookings keep their original quotes.</p>
       <label className="publish"><input type="checkbox" checked={s.open} onChange={e=>change({open:e.target.checked})}/>Accept online bookings</label>
       <div className="desk-grid">
         {['address','map','hours'].map((field,i)=><label key={field}>{['Street address','Google Maps link','Daily opening hours'][i]}
@@ -135,9 +146,15 @@ function Editor({venue,offers}){
         {['name','pellets',venue==='ec'?'rounds':'duration'].map((key,i)=><label key={key}>{['Package name','Paintballs',venue==='ec'?'Rounds':'Duration'][i]}
           <input required {...(i===1||key==='rounds'?{...amount,max:i===1?5000:100}:{maxLength:i===0?24:45})} value={pkg[key]} onChange={e=>change({packages:{...s.packages,[id]:{...pkg,[key]:i===1||key==='rounds'?Number(e.target.value):e.target.value}}})}/>
         </label>)}
-        {PACKAGE_MODES.map(m=><label key={m.id}>{m.label} ₹ / player
-          <input {...amount} value={rates[id][m.id]} onChange={e=>update({rates:{...rates,[id]:{...rates[id],[m.id]:Number(e.target.value)}}})}/>
-        </label>)}
+        {PACKAGE_MODES.map(m=><div key={m.id} className="grid gap-2">
+          <label>{m.label} original ₹ / player
+            <input {...amount} value={rates[id][m.id]} onChange={e=>update({rates:{...rates,[id]:{...rates[id],[m.id]:Number(e.target.value)}}})}/>
+          </label>
+          <label>{m.label} sale ₹ / player
+            <input type="number" min={1} max={rates[id][m.id]-1} placeholder="No sale" value={rates[id].sale?.[m.id]??''}
+              onChange={e=>update({rates:{...rates,[id]:{...rates[id],sale:{...rates[id].sale,[m.id]:e.target.value===''?null:Number(e.target.value)}}}})}/>
+          </label>
+        </div>)}
       </div>)}
       <label>Extra 50-paintball pod ₹<input {...amount} value={rates.ammo} onChange={e=>update({rates:{...rates,ammo:Number(e.target.value)}})}/></label>
     </>}

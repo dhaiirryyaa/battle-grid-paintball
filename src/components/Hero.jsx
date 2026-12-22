@@ -67,7 +67,7 @@ export default function Hero({ media,background,place,changeVenue,updates, booki
             {packages?.map((pkg,index)=><button className="loadout-choice" key={pkg.id} aria-pressed={selected===pkg.id} onClick={()=>setSelected(pkg.id)}>
               <span className="rank" aria-hidden="true">{Array.from({length:index+1},(_,i)=><i key={i}/>)}</span>
               <span><strong>{pkg.name}</strong><small>{pkg.pellets} paintballs</small>{pkg.rounds&&<small>{pkg.rounds} rounds</small>}</span>
-              <b>₹{pkg.pricePerPlayer.standard.toLocaleString('en-IN')}</b>
+              <b>{pkg.originalPrice?.standard>pkg.pricePerPlayer.standard&&<del className="sale-original">₹{pkg.originalPrice.standard.toLocaleString('en-IN')}</del>}₹{pkg.pricePerPlayer.standard.toLocaleString('en-IN')}</b>
               {selected===pkg.id && <Check size={13} strokeWidth={4}/>}
             </button>)}
             <button className="start-match" onClick={()=>onOpenBooking()} disabled={!choice}>

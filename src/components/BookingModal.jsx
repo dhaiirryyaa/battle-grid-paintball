@@ -347,6 +347,7 @@ export default function BookingModal({ venue, posts, paymentMode, packages, ammo
                 <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
                   Estimated Total ({squadSize} players)
                 </span>
+                {pkg.originalPrice?.[occasion]>pkg.pricePerPlayer[occasion]&&<del className="block text-sm text-slate-400">₹{((pkg.originalPrice[occasion]+extraAmmoPacks*ammoPrice)*squadSize).toLocaleString('en-IN')}</del>}
                 <span className="font-display text-3xl font-bold text-[#ff555d]">
                   ₹{totalEstimate.toLocaleString('en-IN')}
                 </span>

@@ -1,9 +1,9 @@
 import {galleryItems,defaultBackgrounds} from './media';
 import VenueGate from './components/VenueGate';
-import {venues,profieldPackages} from './booking';
+import {venues,profieldPackages,effectiveRates} from './booking';
 import { api } from './api';
 import { PACKAGES,VENUE } from './data/venueData';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Activities from './components/Activities';
@@ -29,20 +29,22 @@ export default function App() {
   const [failed,setFailed]=useState(false);
   const [squad,setSquad]=useState(8);
   const [selected,setSelected]=useState('rookie');
+  const refreshSequence=useRef(0);
   const refresh = async () => {
+    const sequence=++refreshSequence.current;
     setFailed(false);
     try{
       const rows=await Promise.all(Object.keys(venues).map(id=>api('prices?venue='+id)));
-      setSites(Object.fromEntries(rows.map(row=>[row.venue,row])));
-    }catch{setFailed(true)}
+      if(sequence===refreshSequence.current)setSites(Object.fromEntries(rows.map(row=>[row.venue,row])));
+    }catch{if(sequence===refreshSequence.current)setFailed(true)}
   };
   const packages = rates && (venue==='ec' ? Object.keys(profieldPackages).map(id=>{
     const details=settings.packages[id];
-    return {id,...details,badge:'Profield',pricePerPlayer:rates[id],
+    return {id,...details,badge:'Profield',originalPrice:rates[id],pricePerPlayer:effectiveRates(rates[id]),
       features:[details.pellets+' paintballs per player','Protective gear included','Safety briefing & referee']};
   }) : PACKAGES.map(pkg=>{
     const details=settings.packages[pkg.id];
-    return {...pkg,...details,features:[details.pellets+' paintballs per player',...pkg.features.slice(1)],pricePerPlayer:rates[pkg.id]};
+    return {...pkg,...details,features:[details.pellets+' paintballs per player',...pkg.features.slice(1)],originalPrice:rates[pkg.id],pricePerPlayer:effectiveRates(rates[pkg.id])};
   }));
   function select(id){
     if(id!==venue)setSelected(id==='ec'?'basic':'rookie');
@@ -57,6 +59,9 @@ export default function App() {
     const timer=setInterval(()=>{if(!document.hidden)refresh()},30000);
     return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh)};
   },[bookingOpen]);
+  useEffect(()=>{
+    if(gate==='posts'&&settings&&!settings.posts.length)show(null);
+  },[gate,settings]);
   const [bookingPreset, setBookingPreset] = useState(null);
   useEffect(() => {
     if (location.hash === "#gallery") document.getElementById("gallery")?.scrollIntoView({behavior:"instant"});

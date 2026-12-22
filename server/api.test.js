@@ -259,7 +259,8 @@ test('venue publishing, walk-ins, coupon totals, QR holds and manual settlement'
   Object.assign(draft,await request('prices?venue=ec','PUT',draft));
   assert.equal((await request('prices?venue=ec')).rates,null);
   await request('bookings','POST',data,409);
-  draft.rates.basic.standard=500;
+  draft.rates.basic.standard=599;
+  draft.rates.basic.sale={standard:500};
   draft.settings.packages.basic.name='Outdoor session';
   assert.equal(draft.settings.map,'https://maps.app.goo.gl/2m2xHZ5UNtN12h9L6?g_st=awb');
   assert.match(draft.settings.address,/Neeladri Road/);
@@ -300,6 +301,15 @@ test('venue publishing, walk-ins, coupon totals, QR holds and manual settlement'
   assert.equal(b.transactionId,payment.transactionId);
   assert.equal(b.packageName,'Outdoor session');
   await request('bookings','POST',{...data,packageId:'pro',total:4796,requestId:randomUUID(),date:'2099-01-02'},201);
+  const changed=await request('settings?venue=ec');
+  changed.settings.posts=[];
+  await request('prices?venue=ec','PUT',changed);
+  assert.deepEqual((await request('prices?venue=ec')).settings.posts,[]);
+  assert.equal((await request('prices?venue=ec')).rates.basic.standard,599);
+  assert.equal((await request('prices?venue=ec')).rates.basic.sale.standard,500);
+  changed.version++;
+  changed.rates.basic.sale.standard=599;
+  await request('prices?venue=ec','PUT',changed,400);
   await request('bookings','PATCH',{ref:b.ref,status:'Cancelled'});
   assert.deepEqual((await availability()).unavailable,[]);
 });

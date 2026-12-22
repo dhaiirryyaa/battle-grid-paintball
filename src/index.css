@@ -286,6 +286,7 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
 .loadout-choice svg{position:absolute;top:0;right:0;background:var(--signal-red);color:#ffffff;width:23px;height:19px;padding:2px 1px 4px 6px;clip-path:polygon(0 0,100% 0,100% 100%,40% 100%)}
 .loadout-choice strong,.start-match{font:400 clamp(18px,1.55vw,32px)/1.1 var(--type);text-transform:uppercase;letter-spacing:.02em}
 .loadout-choice small{display:block;color:#dedede;margin-top:6px;font-size:clamp(11px,.9vw,16px)}
+.sale-original{display:block;color:#c1b9b9;font-size:.7em;font-weight:500;text-decoration:line-through}
 .loadout-choice b{margin-left:auto;font-size:clamp(14px,1.2vw,24px);font-variant-numeric:tabular-nums}
 .rank{display:flex;flex-direction:column-reverse;gap:2px}
 .rank i{width:1.65vw;height:.72vw;background:#c4c4c4;clip-path:polygon(50% 0,100% 55%,100% 100%,50% 48%,0 100%,0 55%)}
