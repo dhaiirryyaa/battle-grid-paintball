@@ -31,7 +31,11 @@ export function checkRequest(data, now = new Date()) {
 
 export const venues = {
   rr: {name:'RR Nagar', description:'Fully enclosed tactical arena'},
-  ec: {name:'Electronic City', description:'12,000 sq ft outdoor paintball field'}
+  ec: {
+    name:'Electronic City', description:'12,000 sq ft outdoor paintball field',
+    address:'RJJW+99M, Neeladri Road, opposite Sainik Nagar, Electronic City Phase I, Bengaluru, Karnataka 560105',
+    googleMapsUrl:'https://maps.app.goo.gl/2m2xHZ5UNtN12h9L6?g_st=awb'
+  }
 };
 export const defaultPackages = Object.fromEntries(PACKAGES.map(({id,name,pellets,duration})=>[id,{name,pellets,duration}]));
 export const couponDiscount = (total,percent)=>Math.min(total-1,Math.round(total*percent/100));

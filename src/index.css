@@ -415,11 +415,14 @@ main img[src*="/images/bg-"],main :is(button,a):hover img[src*="/images/bg-"]{fi
 .gate-choices{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .gate-choices button,.venue-gate article{position:relative;text-align:left;padding:22px;border:1px solid #ffffff38;background:#151515;overflow-wrap:anywhere}
 .gate-choices button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:185px;background:linear-gradient(0deg,#090909 3%,#090909a6),url(/images/bg-cover.jpg) center/cover;transition:border-color .2s,transform .2s}
-.gate-choices button:last-child{background:radial-gradient(ellipse at top right,#5a171b,transparent 78%),repeating-linear-gradient(120deg,#161616 0 10px,#191919 10px 12px)}
+.venue-choice:last-child button{background:radial-gradient(ellipse at top right,#5a171b,transparent 78%),repeating-linear-gradient(120deg,#161616 0 10px,#191919 10px 12px)}
 .gate-choices button:disabled{cursor:default;color:#bbb}
 .gate-choices button:disabled span{color:#ccc}
 .gate-choices button:enabled:is(:hover,:focus-visible){border-color:#ff424d;transform:translateY(-3px)}
-.gate-choices svg{position:absolute;right:18px;top:18px}
+.venue-choice button{width:100%}
+.venue-choice a{display:flex;align-items:center;gap:7px;font:700 12px var(--font-mono);color:#ff656c;text-transform:uppercase;padding:12px 0}
+.venue-choice a:hover{text-decoration:underline}
+.gate-choices button svg{position:absolute;right:18px;top:18px}
 .gate-choices strong,.venue-gate h3{font:400 30px/1.2 var(--type);text-transform:uppercase;margin:12px 0 6px}
 .venue-gate small{display:block;color:#ccc;font-size:13px}
 .gate-skip{margin:22px auto 0;color:#ddd;padding:6px}

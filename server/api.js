@@ -50,8 +50,10 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
   function pricing(venue='rr',admin=false){
     const {rates,version}=db.prepare('SELECT rates,version FROM prices WHERE id=?').get(venue==='rr'?1:2);
     const row=db.prepare('SELECT data FROM settings WHERE venue=?').get(venue);
-    const settings=row?JSON.parse(row.data):{open:venue==='rr',packages:defaultPackages,posts:[],
-      address:venue==='rr'?VENUE.address:'',map:venue==='rr'?VENUE.googleMapsUrl:'',hours:VENUE.hours};
+    const defaults=venue==='rr'?VENUE:venues[venue];
+    const settings=row?JSON.parse(row.data):{open:venue==='rr',packages:defaultPackages,posts:[],hours:VENUE.hours};
+    settings.address ||= defaults.address;
+    settings.map ||= defaults.googleMapsUrl;
     settings.times??=TIME_SLOTS.map(s=>s.time);
     if(!admin && !settings.open)return {venue,settings:{open:false,posts:[]},rates:null,version,paymentMode:config.upiId?'upi':payment.mode,streaming:!config.cloud};
     const day=localDate();

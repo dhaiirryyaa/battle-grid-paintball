@@ -249,7 +249,10 @@ test('venue publishing, walk-ins, coupon totals, QR holds and manual settlement'
   const draft=await request('settings?venue=ec');
   draft.rates.rookie.standard=500;
   draft.settings.packages.rookie.name='Outdoor session';
+  assert.equal(draft.settings.map,'https://maps.app.goo.gl/2m2xHZ5UNtN12h9L6?g_st=awb');
+  assert.match(draft.settings.address,/Neeladri Road/);
   draft.settings.open=true;
+  draft.settings.map='';
   await request('prices?venue=ec','PUT',draft,400);
   Object.assign(draft.settings,{address:'Test field',map:'https://maps.app.goo.gl/test'});
   const post={kind:'Offer',title:'Play',text:'5 percent',code:'SAVE5',percent:5,start:'2020-01-01',end:'2099-12-31',active:true};

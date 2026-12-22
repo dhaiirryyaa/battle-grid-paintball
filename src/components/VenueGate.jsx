@@ -18,12 +18,18 @@ export default function VenueGate({choosing,current,sites,select,dismiss,claim,r
     {choosing?<div className="gate-choices">{Object.entries(venues).map(([id,v])=>{
       const data=sites[id];
       const open=data?.settings.open;
-      return <button key={id} disabled={!open} onClick={()=>select(id)}>
+      const map=open?data.settings.map:v.googleMapsUrl;
+      return <div key={id} className="venue-choice">
+        <button disabled={!open} onClick={()=>select(id)}>
         <span>{!data?'Loading…':open?'Select arena':id==='ec'?'Coming soon':'Bookings paused'}</span>
         <strong>{v.name}</strong>
         <small>{v.description}</small>
         {open&&<ArrowUpRight size={22}/>}
-      </button>
+        </button>
+        {map&&<a href={map} target="_blank" rel="noopener noreferrer" aria-label={'Directions to '+v.name}>
+          <MapPin size={15}/> Get directions <ArrowUpRight size={14}/>
+        </a>}
+      </div>
     })}</div>:sites[current]?.settings.posts.map((post,i)=>{
       const Icon=post.kind==='Tournament'?Trophy:post.kind==='Offer'?TicketPercent:CalendarDays;
       return <article key={i}>
