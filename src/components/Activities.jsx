@@ -4,13 +4,17 @@ import { GAME_MODES } from '../data/venueData';
 
 const scenes = { tdm: 'bg-cover.jpg', ctf: 'grid-6.webp', 'last-squad': 'grid-5.webp', corporate: 'bg-squads.jpg', birthday: 'grid-7.webp' };
 
-export default function Activities({ onOpenBooking }) {
+export default function Activities({ capacity, onOpenBooking }) {
+  function playerRange({minPlayers,maxPlayers}){
+    const max=Math.min(capacity,maxPlayers);
+    return (minPlayers===max?max:minPlayers+' – '+max)+' players';
+  }
   const [selectedId, setSelectedId] = useState(GAME_MODES[0].id);
   const activeMode = GAME_MODES.find((m) => m.id === selectedId) || GAME_MODES[0];
 
   const handleBookMode = () => {
     if (activeMode.id === 'corporate') {
-      onOpenBooking({ occasion: 'corporate', squadSize: 16 });
+      onOpenBooking({ occasion: 'corporate', squadSize: Math.min(16,capacity) });
     } else if (activeMode.id === 'birthday') {
       onOpenBooking({ occasion: 'birthday', squadSize: 12 });
     } else {
@@ -64,7 +68,7 @@ export default function Activities({ onOpenBooking }) {
                       >
                         {mode.code}
                       </span>
-                      <span className="font-mono text-[11px] text-slate-400">{mode.players}</span>
+                      <span className="font-mono text-[11px] text-slate-400">{playerRange(mode)}</span>
                     </div>
                     <h3
                       className={`font-display text-xl font-bold uppercase tracking-wide ${
@@ -160,7 +164,7 @@ export default function Activities({ onOpenBooking }) {
             <div className="relative z-10 mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-sm font-mono text-slate-300">
                 <Users className="w-4 h-4 text-[#ff555d]" />
-                <span>Recommended: {activeMode.players}</span>
+                <span>Recommended: {playerRange(activeMode)}</span>
               </div>
               <button
                 onClick={handleBookMode}

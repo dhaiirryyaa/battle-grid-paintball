@@ -48,6 +48,7 @@ export default function App() {
   }));
   function select(id){
     if(id!==venue)setSelected(id==='ec'?'basic':'rookie');
+    setSquad(size=>Math.min(size,venues[id].capacity));
     choose(id);
     show(sites[id]?.settings.posts.length?'posts':null);
   }
@@ -81,8 +82,8 @@ export default function App() {
       <Navbar changeVenue={()=>show('choose')} onOpenBooking={openBooking} />
       <main>
         <Hero key={"hero-"+venue} media={media} background={background('lobby')} place={place} changeVenue={()=>show('choose')} updates={settings?.posts.length?()=>show('posts'):null} selected={selected} setSelected={setSelected} squad={squad} setSquad={setSquad} failed={failed} refresh={refresh} bookingOpen={bookingOpen||!!gate} onOpenBooking={openBooking} packages={packages} />
-        <Activities onOpenBooking={openBooking} />
-        {rates ? <Packages key={"packages-"+venue} packages={packages} ammoPrice={rates.ammo} onOpenBooking={openBooking} /> :
+        <Activities capacity={place.capacity} onOpenBooking={openBooking} />
+        {rates ? <Packages capacity={place.capacity} key={"packages-"+venue} packages={packages} ammoPrice={rates.ammo} onOpenBooking={openBooking} /> :
           <section id="packages" className="p-10 text-center">{settings&&!settings.open ? 'Bookings are paused for this arena.' : failed ? <>Prices unavailable. <button onClick={refresh} className="underline">Retry</button></> : 'Loading packages…'}</section>}
         <Gallery key={"gallery-"+venue} media={media} venueName={place.name} venue={venue} background={background('banner')}/>
         <GearAndSafety outdoor={venue==='ec'} />

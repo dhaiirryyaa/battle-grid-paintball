@@ -18,6 +18,8 @@ export function slotTime(date, time) {
 
 export function checkRequest(data, now = new Date()) {
   const {name,phone,date,slot,packageId,occasion,squadSize,extraAmmoPacks,notes}=data;
+  const venue=venues[data.venue==='ec'?'ec':'rr'];
+  if (squadSize>venue.capacity) return venue.name+' accepts up to '+venue.capacity+' players per booking.';
   if (typeof name!=='string'||!name.trim()||name.length>100 ||
       typeof phone!=='string'||phone.length>24||! /^(?:\+?91)?[0-9]{10}$/.test(phone.replace(/[ ()-]/g,'')) ||
       typeof notes!=='string'||notes.length>800) return 'Enter your name, a 10-digit phone number and up to 800 characters of notes.';
@@ -25,14 +27,14 @@ export function checkRequest(data, now = new Date()) {
       !Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date ||
       !TIME_SLOTS.some(s=>s.time===slot)||slotTime(date,slot)<=now.getTime()) return 'Select a future date and time in Bengaluru.';
   if ((typeof packageId!=='string'||!Object.hasOwn(data.venue==='ec'?profieldPackages:defaultPackages,packageId))||typeof occasion!=='string'||!Object.hasOwn(minimum,occasion)||
-      !Number.isInteger(squadSize)||squadSize<minimum[occasion]||squadSize>50 ||
+      !Number.isInteger(squadSize)||squadSize<minimum[occasion] ||
       !Number.isInteger(extraAmmoPacks)||extraAmmoPacks<0||extraAmmoPacks>4) return 'Check package, group size and extra ammo.';
 }
 
 export const venues = {
-  rr: {name:'RR Nagar', description:'Fully enclosed tactical arena'},
+  rr: {capacity:12, name:'RR Nagar', description:'Fully enclosed tactical arena'},
   ec: {
-    name:'Electronic City', description:'Profield · 12,000 sq ft open-air paintball field',
+    capacity:20, name:'Electronic City', description:'Profield · 12,000 sq ft open-air paintball field',
     address:'RJJW+99M, Neeladri Road, opposite Sainik Nagar, Electronic City Phase I, Bengaluru, Karnataka 560105',
     googleMapsUrl:'https://maps.app.goo.gl/2m2xHZ5UNtN12h9L6?g_st=awb'
   }

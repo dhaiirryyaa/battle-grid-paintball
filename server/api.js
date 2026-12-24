@@ -47,7 +47,8 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
       status TEXT DEFAULT 'Pending'
     );
   `);
-  db.exec(`CREATE TABLE IF NOT EXISTS booking_alerts(ref TEXT PRIMARY KEY REFERENCES bookings(ref));
+  db.exec(`CREATE TABLE IF NOT EXISTS transaction_archive(ref TEXT PRIMARY KEY REFERENCES bookings(ref));
+    CREATE TABLE IF NOT EXISTS booking_alerts(ref TEXT PRIMARY KEY REFERENCES bookings(ref));
     CREATE TRIGGER IF NOT EXISTS notify_booking AFTER INSERT ON bookings
     BEGIN INSERT INTO booking_alerts VALUES (NEW.ref); END;`);
   db.prepare('INSERT OR IGNORE INTO prices VALUES(1,?,1)').run(JSON.stringify(initialRates));
@@ -292,7 +293,17 @@ export function createApi(dir = process.env.BATTLE_GRID_DATA || join(homedir(), 
         if(typeof body.ref==='string' && upi.describe(body.ref).mode==='upi')return fail(409,'Direct UPI is enabled for this booking.');
         return await payment.action(body,send,fail);
       }
-      if(route==='GET /api/bookings')return send(200,db.prepare('SELECT *,ref IN (SELECT ref FROM booking_alerts) AS unread FROM bookings ORDER BY rowid DESC').all().map(b=>({...b,payment:{...upi.describe(b.ref),destination:upi.destination(b.ref)}})));
+      if(route==='PUT /api/transaction-archive'){
+        const {ref,archived}=body;
+        if(typeof ref!=='string'||typeof archived!=='boolean')return fail(400,'Invalid archive request.');
+        if(archived){
+          if(upi.describe(ref).state!=='paid')return fail(409,'Only paid transactions can be archived.');
+          db.prepare('INSERT OR IGNORE INTO transaction_archive(ref) VALUES(?)').run(ref);
+          db.prepare('DELETE FROM booking_alerts WHERE ref=?').run(ref);
+        }else db.prepare('DELETE FROM transaction_archive WHERE ref=?').run(ref);
+        return send(200,{ok:true});
+      }
+      if(route==='GET /api/bookings')return send(200,db.prepare('SELECT *,ref IN (SELECT ref FROM transaction_archive) AS archived,ref IN (SELECT ref FROM booking_alerts) AS unread FROM bookings ORDER BY rowid DESC').all().map(b=>({...b,payment:{...upi.describe(b.ref),destination:upi.destination(b.ref)}})));
       if(route==='PATCH /api/bookings'){
         if(!statuses.includes(body.status)||typeof body.ref!=='string')return fail(400,'Invalid booking or status');
         if(body.status==='Cancelled' && payment.locked(body.ref))return fail(409,'Sync or cancel the active payment link first.');

@@ -3,7 +3,7 @@ import { Check, Zap, Users, Plus, Minus, ArrowRight, Calculator } from 'lucide-r
 import { minimum } from '../booking';
 import { PACKAGE_MODES, EXTRA_AMMO_ADDON } from '../data/venueData';
 
-export default function Packages({ onOpenBooking, packages, ammoPrice }) {
+export default function Packages({ capacity, onOpenBooking, packages, ammoPrice }) {
   const [mode, setMode] = useState('standard');
   const [selectedPkgId, setSelectedPkgId] = useState(packages[1].id);
   const [squadSize, setSquadSize] = useState(8);
@@ -177,15 +177,15 @@ export default function Packages({ onOpenBooking, packages, ammoPrice }) {
                   </span>
                 </div>
                 <input
-                  type="range"
+                  type="range" disabled={minimum[mode]===capacity}
                   min={minimum[mode]}
-                  max={30}
+                  max={capacity}
                   value={squadSize}
                   onChange={(e) => setSquadSize(Number(e.target.value))}
                   className="w-full volt-slider"
                 />
                 <div className="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
-                  <span>{minimum[mode]}</span><span>30</span>
+                  <span>{minimum[mode]}</span><span>{capacity}</span>
                 </div>
               </div>
 

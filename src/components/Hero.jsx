@@ -81,7 +81,7 @@ export default function Hero({ media,background,place,changeVenue,updates, booki
               <Users size={15}/> Squad
               <button aria-label="Remove one player" disabled={squad<=4} onClick={()=>setSquad(squad-1)}><Minus size={15}/></button>
               <output aria-label="Players">{squad}</output>
-              <button aria-label="Add one player" disabled={squad>=50} onClick={()=>setSquad(squad+1)}><Plus size={15}/></button>
+              <button aria-label="Add one player" disabled={squad>=place.capacity} onClick={()=>setSquad(squad+1)}><Plus size={15}/></button>
             </div>
           </div>
           </>}
@@ -91,11 +91,11 @@ export default function Hero({ media,background,place,changeVenue,updates, booki
       <section className="story" id="about">
         <div className="intro">
           <div><span className="tag"><Crosshair/> About us</span><h2>Your first round<br/>at Battle Grid</h2></div>
-          <p>Arrive 30 minutes early to gear up. Your referee will walk you through the rules, split you into teams and start the first round.</p>
+          <p>Arrive 15 minutes early to gear up. Your referee will walk you through the rules, split you into teams and start the first round.</p>
         </div>
         <div className="montage">
           <div><img src="/images/bg-friends.jpg" loading="lazy" alt="Friends in paintball gear"/>Bring friends or colleagues. We provide the masks, markers and protective gear.</div>
-          <div className="numbers"><strong>4–50</strong>Players per group<strong>{place.hours}</strong>Open every day</div>
+          <div className="numbers"><strong>4–{place.capacity}</strong>Players per group<strong>{place.hours}</strong>Open every day</div>
           <img src="/images/bg-lineup.jpg" alt="Five players with gear inside Battle Grid" loading="lazy"/>
         </div>
         <div className="choices">

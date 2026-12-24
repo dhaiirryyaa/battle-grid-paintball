@@ -13,7 +13,8 @@ Use Node 24 or newer. Run `npm ci`, then `npm run dev`. The server creates the S
 - In Offers & events choose a venue. Add an offer, event or tournament, enter the announcement and inclusive display dates in Bengaluru time, and save. Include the event time in Details. Active posts appear after venue selection. Offers accept one code per order and discount the full quote including ammo, rounded to whole rupees. Pausing stops new claims. Saved quotes remain payable at the original amount.
 - Walk-ins blocks one start time on one date at one venue. Click the blocked time again to release it. Each start time accepts one confirmed group. A pending request alone does not block a slot. Opening the UPI QR holds it for up to 15 minutes. Other guests cannot start payment during that hold. A saved QR can still be used outside that window.
 - Confirmed bookings with guest opt-in have a WhatsApp link. Review the draft and send it manually. It includes the venue, slot, reference and verified payment details. Call guests who did not opt in.
-- Group minimums are 4 standard, 8 birthday and 12 corporate. The booking form accepts up to 50 players and four extra pods per player. Verify these limits with the venue before launch.
+- Group minimums are 4 standard, 8 birthday and 12 corporate. RR Nagar accepts up to 12 players and Electronic City up to 20, with four extra pods per player. Ask guests to arrive 15 minutes early.
+- In Bookings, use Archive transaction on a paid booking to move it to Transaction archive. Restore to bookings reverses this. Archiving leaves payment and slot status unchanged.
 
 ## Hosting
 

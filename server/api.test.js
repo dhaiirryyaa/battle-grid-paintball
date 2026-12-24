@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
+import {checkRequest} from '../src/booking.js';
 import {createApi} from './api.js';
 
 test('owner login, booking, price changes, persistence and access controls', async t=>{
@@ -29,6 +30,12 @@ test('owner login, booking, price changes, persistence and access controls', asy
   await request('prices','PUT',initial,401);
   await request('login','POST',{key:'wrong'},401);
   const data={name:'Test',phone:'9000000000',date:'2099-01-01',slot:'05:00 PM',packageId:'rookie',occasion:'standard',squadSize:4,extraAmmoPacks:1,notes:'',total:3396,requestId:randomUUID()};
+  for(const [venue,packageId,limit] of [['rr','rookie',12],['ec','basic',20]]){
+    const group={...data,venue,packageId,squadSize:limit};
+    assert.equal(checkRequest(group),undefined);
+    await request('bookings','POST',{...group,squadSize:limit+1},400);
+  }
+  await request('transaction-archive','PUT',{ref:'test',archived:true},401);
   await request('bookings','POST',{...data,total:1},409);
   await request('bookings','POST',{...data,squadSize:2},400);
   await request('bookings','POST',{...data,date:'2020-01-01'},400);
@@ -82,6 +89,15 @@ test('owner login, booking, price changes, persistence and access controls', asy
   assert.deepEqual((await request('bookings')).map(row=>row.unread),[1,0]);
   assert.equal((await request('guest-payment','POST',guest)).total,3396);
   await request('upi/received','POST',{ref:saved.ref,transactionId:'123456789012'});
+  await request('transaction-archive','PUT',{ref:recent.ref,archived:true},409);
+  for(const archived of [true,false]){
+    await request('transaction-archive','PUT',{ref:saved.ref,archived});
+    const row=(await request('bookings')).find(b=>b.ref===saved.ref);
+    assert.equal(row.archived,Number(archived));
+    assert.equal(row.status,'Confirmed');
+    assert.equal(row.transactionId,'123456789012');
+    assert.equal(row.payment.state,'paid');
+  }
   const paid=await request('guest-payment','POST',guest);
   assert.equal(paid.state,'paid');
   assert.equal(paid.upi,undefined);

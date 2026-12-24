@@ -46,7 +46,9 @@ function Payment({booking:b,busy,pay}){
   </div>;
 }
 
-function Requests({bookings,update,busy,pay}){
+function Requests({bookings:all,update,busy,pay,archive}){
+  const [archived,showArchive]=useState(false);
+  const bookings=all.filter(b=>Boolean(b.archived)===archived);
   const [search,setSearch]=useState('');
   const [venue,choose]=useState('');
   const [filter,setFilter]=useState('');
@@ -54,6 +56,10 @@ function Requests({bookings,update,busy,pay}){
   const visible=bookings.filter(b=>(!venue||b.venue===venue)&&(!filter||filter===b.status)&&(!date||date===b.date)&&
     [b.name,b.phone,b.ref,b.transactionId||''].some(v=>v.toLowerCase().includes(search.trim().toLowerCase())));
   return <>
+    <div className="tabs">
+      <button aria-pressed={!archived} onClick={()=>{showArchive(false);setFilter('')}}>Active bookings</button>
+      <button aria-pressed={archived} onClick={()=>{showArchive(true);setFilter('')}}>Transaction archive ({all.filter(b=>b.archived).length})</button>
+    </div>
     <div className="metrics">
       {statuses.map(status=><button key={status} aria-pressed={filter===status} onClick={()=>setFilter(filter===status?'':status)}>
         {status}<strong>{bookings.filter(b=>b.status===status).length}</strong>
@@ -61,7 +67,7 @@ function Requests({bookings,update,busy,pay}){
     </div>
     <div className="tools">
       <select aria-label="Bookings venue" style={{width:'auto'}} value={venue} onChange={e=>choose(e.target.value)}><option value="">Both venues</option>{Object.entries(venues).map(([key,v])=><option key={key} value={key}>{v.name}</option>)}</select>
-      <input type="search"  placeholder="Name, phone or reference" aria-label="Search bookings" value={search} onChange={e=>setSearch(e.target.value)}/>
+      <input type="search"  placeholder="Name, phone, reference or transaction ID" aria-label="Search bookings" value={search} onChange={e=>setSearch(e.target.value)}/>
       <input aria-label="Visit date" type="date" value={date} onChange={e=>setDate(e.target.value)}/>
       <button onClick={()=>{choose('');setDate('');setSearch('');setFilter('')}}>Clear filters</button>
     </div>
@@ -79,6 +85,9 @@ function Requests({bookings,update,busy,pay}){
           {statuses.map(s=><option key={s}>{s}</option>)}
         </select></label>
       </div>
+      {(archived||b.payment.state==='paid') && <button disabled={busy} onClick={()=>archive(b.ref,!archived)}>
+        {archived?'Restore to bookings':'Archive transaction'}
+      </button>}
       <Payment booking={b} busy={busy} pay={pay}/>
       {b.transactionId && <p>Transaction ID · {b.transactionId}</p>}
       {b.status==='Pending' && b.holdUntil>Date.now() && <p>Payment hold until {new Date(b.holdUntil).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>}
@@ -86,7 +95,7 @@ function Requests({bookings,update,busy,pay}){
         href={'https://wa.me/91'+b.phone.replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent(
           'Battle Grid Paintball · Booking confirmed\n'+venues[b.venue].name+' · '+b.date+' at '+b.slot+' IST\n'+b.squadSize+' players · '+b.ref+
           (b.payment.state==='paid'?'\nReceived '+money(b.total)+(b.transactionId?' · Transaction ID '+b.transactionId:''):'\nPayment pending')+
-          '\nPlease arrive 30 minutes early.')}>Open WhatsApp confirmation ↗</a>}
+          '\nPlease arrive 15 minutes early.')}>Open WhatsApp confirmation ↗</a>}
       {b.status==='Confirmed' && !b.consent && <p>No WhatsApp opt-in. Confirm by phone.</p>}
       {b.notes && <p className="notes">{b.notes}</p>}
     </article>)}
@@ -180,6 +189,10 @@ export default function Owner(){
     const paid=rows.find(b=>b.ref===ref);
     if(paid?.payment.state==='paid' && paid.status==='Cancelled')setError('Payment recorded but slot unavailable. Issue a full refund for '+ref+'.');
   });
+  const archive=(ref,archived)=>run(async()=>{
+    await api('transaction-archive','PUT',{ref,archived});
+    setBookings(await api('bookings'));
+  });
   const update=(ref,status)=>run(async()=>{
     if(status==='Cancelled' && bookings.find(b=>b.ref===ref)?.payment.state==='paid' &&
       !window.confirm('Paid booking. If the slot is unavailable, issue a full refund through the original payment method after cancelling. Continue?'))return;
@@ -218,7 +231,7 @@ export default function Owner(){
         await api('password','PUT',data);
         setTemporary(false);
         return true;
-      })}/>:tab==='Media'?<MediaDesk/>:tab==='Payments'?<PaymentDesk/>:tab!=='Bookings'?<ArenaDesk tab={tab}/>:<Requests key={reviewId} pay={pay} bookings={bookings} update={update} busy={busy}/>}
+      })}/>:tab==='Media'?<MediaDesk/>:tab==='Payments'?<PaymentDesk/>:tab!=='Bookings'?<ArenaDesk tab={tab}/>:<Requests archive={archive} key={reviewId} pay={pay} bookings={bookings} update={update} busy={busy}/>}
     </>}
   </div></div>;
 }

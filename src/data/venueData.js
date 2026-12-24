@@ -9,14 +9,14 @@ export const VENUE = {
   googleMapsUrl: 'https://maps.app.goo.gl/JxGj65KxNyjck4TG9',
   hours: '8:00 AM – 10:00 PM',
   days: 'Open All Days (Mon – Sun)',
-  arrivalNote: 'Arrive 30 minutes early for registration, safety briefing & gear-up.',
+  arrivalNote: 'Arrive 15 minutes early for registration, safety briefing & gear-up.',
   whatsappNumber: '919800000000', // Replace with venue's official WhatsApp number
   phoneDisplay: 'Book via WhatsApp / Playo / District',
   email: 'hello@battlegridpaintball.in', // Replace with official email
   heroHighlights: [
     { label: 'Arena Type', value: 'Rain-Proof', sub: 'Covered tactical turf' },
     { label: 'Open Daily', value: '8AM–10PM', sub: 'Floodlit evening slots' },
-    { label: 'Group Sizes', value: '4 – 30+', sub: 'Squads & corporate' },
+    { label: 'Group Sizes', value: '4 – 12 (RR Nagar) / 4 – 20 (Electronic City)', sub: 'Squads & corporate' },
     { label: 'Packages From', value: '₹599', sub: 'All safety gear included' },
   ],
 };
@@ -27,7 +27,7 @@ export const GAME_MODES = [
     name: 'Team Deathmatch',
     code: 'MODE 01',
     intensity: 'High',
-    players: '4 – 16 players',
+    minPlayers: 4, maxPlayers: 16,
     duration: '15–20 mins / round',
     tagline: 'Pure squad elimination. Outflank, communicate, survive.',
     description:
@@ -45,7 +45,7 @@ export const GAME_MODES = [
     name: 'Capture The Flag',
     code: 'MODE 02',
     intensity: 'Tactical',
-    players: '6 – 20 players',
+    minPlayers: 6, maxPlayers: 20,
     duration: '20 mins / round',
     tagline: 'Hold the line, break the flank, extract the flag.',
     description:
@@ -63,7 +63,7 @@ export const GAME_MODES = [
     name: 'Last Squad Standing',
     code: 'MODE 03',
     intensity: 'Extreme',
-    players: '6 – 24 players',
+    minPlayers: 6, maxPlayers: 24,
     duration: '10–15 mins / drop',
     tagline: 'Inspired by battle-royale zone pushes. Zero second chances.',
     description:
@@ -81,7 +81,7 @@ export const GAME_MODES = [
     name: 'Corporate Showdown',
     code: 'MODE 04',
     intensity: 'Custom',
-    players: '12 – 40+ players',
+    minPlayers: 12, maxPlayers: 40,
     duration: '2 – 3 hours',
     tagline: 'Structured team-building tournaments built for energy.',
     description:
@@ -99,7 +99,7 @@ export const GAME_MODES = [
     name: 'Birthday Blitz',
     code: 'MODE 05',
     intensity: 'Fun / All-Levels',
-    players: '8 – 24 players',
+    minPlayers: 8, maxPlayers: 24,
     duration: '90 – 120 mins',
     tagline: 'VIP arena takeover with custom modes & squad photos.',
     description:
@@ -354,7 +354,7 @@ export const FAQS = [
   },
   {
     q: 'How early should our squad arrive?',
-    a: 'Please arrive at least 30 minutes before your scheduled slot for check-in, gear allocation, and the mandatory safety briefing so you get your full playtime on the field.',
+    a: 'Please arrive at least 15 minutes before your scheduled slot for check-in, gear allocation, and the mandatory safety briefing so you get your full playtime on the field.',
   },
   {
     q: 'Can we buy extra paintballs during the game?',

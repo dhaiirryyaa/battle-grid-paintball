@@ -33,7 +33,7 @@ export default function BookingModal({ venue, posts, paymentMode, packages, ammo
       agree(false);
       setPackageId(initialData?.packageId || packages[1].id);
       setOccasion(initialData?.occasion || 'standard');
-      setSquadSize(initialData?.squadSize || 8);
+      setSquadSize(Math.min(initialData?.squadSize || 8,venues[venue].capacity));
       setExtraAmmoPacks(initialData?.extraAmmoPacks || 0);
       setConfirmation(null);
       setCopied(false);
@@ -232,12 +232,12 @@ export default function BookingModal({ venue, posts, paymentMode, packages, ammo
               <div>
                 <label className="block font-mono text-[11px] uppercase tracking-wider text-slate-300 mb-1.5 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-[#ff555d]" />
-                  Squad Size ({squadSize} players)
+                  Squad Size (max {venues[venue].capacity} players)
                 </label>
                 <input
                   type="number" aria-label="Squad size"
                   required min={minimum[occasion]}
-                  max={50}
+                  max={venues[venue].capacity}
                   value={squadSize}
                   onChange={(e) => setSquadSize(e.target.value ? Number(e.target.value) : '')}
                   className="w-full bg-black/40 border border-white/15 focus:border-[#ef2530] rounded px-3.5 py-2.5 text-sm text-white outline-none"
