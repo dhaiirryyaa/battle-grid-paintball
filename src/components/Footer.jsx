@@ -51,6 +51,11 @@ export default function Footer({ place,onOpenBooking }) {
                   Directions & Map
                 </a>
               </li>
+              <li>
+                <a href="#founders" className="hover:text-[#ff555d] transition-colors">
+                  Meet the Co-Founders
+                </a>
+              </li>
             </ul>
           </div>
 

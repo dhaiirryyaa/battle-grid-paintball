@@ -1,3 +1,4 @@
+import Founders from './components/Founders';
 import {galleryItems,defaultBackgrounds} from './media';
 import VenueGate from './components/VenueGate';
 import {venues,profieldPackages,effectiveRates} from './booking';
@@ -89,6 +90,7 @@ export default function App() {
         <GearAndSafety outdoor={venue==='ec'} />
         <FAQ outdoor={venue==='ec'} />
         <LocationSection place={place} onOpenBooking={openBooking} />
+        <Founders />
       </main>
       <Footer place={place} onOpenBooking={openBooking} />
       {rates||bookingPreset?.pay ? <BookingModal key={venue} venue={venue} posts={settings?.posts||[]} paymentMode={paymentMode} packages={packages||PACKAGES} ammoPrice={rates?.ammo||0} refresh={refresh}
